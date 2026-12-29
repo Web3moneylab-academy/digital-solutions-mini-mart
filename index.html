@@ -15,6 +15,13 @@
  <button class="primary" id="loginBtn">Sign in</button><div id="loginMsg" aria-live="polite"></div>
  <p class="muted">Use the owner or staff account created for this Mini-Mart system. This page does not create accounts.</p></div>
 </section>
+<section id="inviteView" class="login hidden">
+ <div class="card"><div class="brand"><h1>Set your Mini-Mart password</h1><p class="muted">Create a password for your invited staff account.</p></div>
+ <label class="sub" for="invitePassword">New password</label><input id="invitePassword" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+ <label class="sub" for="invitePasswordConfirm">Confirm password</label><input id="invitePasswordConfirm" type="password" autocomplete="new-password" placeholder="Enter the password again">
+ <button class="primary" id="saveInvitePassword">Save password</button><div id="inviteMsg" aria-live="polite"></div>
+ </div>
+</section>
 <div id="appView" class="hidden">
 <header><div class="brand"><h1>Mini-Mart Control <span class="sub">· Digital Solutions</span></h1><div class="sub" id="businessLabel">Cloud retail management</div></div>
  <div class="actions"><span class="pill" id="userBadge"></span><button class="ghost" id="refreshBtn">Refresh</button><button class="ghost" id="logoutBtn">Sign out</button></div></header>
@@ -33,6 +40,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm';
 const SUPABASE_URL='https://aduhbunvufcrzoqcltgg.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_sdkMW06xqL_eb7M9cYZjPg_uiAqbwLj';
+const isInviteLink = /(?:^|[&#?])type=invite(?:&|$)/i.test(location.hash + '&' + location.search);
 const BUSINESS_ID='d12552c0-ac0f-40d5-825d-62f8b154d05d';
 const sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);let user=null,role=null,business=null,products=[],sales=[],expenses=[],cart={},editingId=null;
@@ -42,7 +50,9 @@ const today=()=>localDay(new Date());const esc=s=>String(s??'').replace(/[&<>"']
 function message(el,msg,isError=false){$(el).innerHTML=msg?`<div class="${isError?'error':'notice'}">${esc(msg)}</div>`:''}
 function fail(err){console.error(err);message('globalMsg',err?.message||'Something went wrong. Please try again.',true)}
 function canManage(){return role==='owner'||role==='manager'}
-function showLogin(){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden') }
+function showLogin(){ $('appView').classList.add('hidden');$('inviteView').classList.add('hidden');$('loginView').classList.remove('hidden') }
+function showInvite(){ $('appView').classList.add('hidden');$('loginView').classList.add('hidden');$('inviteView').classList.remove('hidden') }
+async function saveInvitePassword(){const password=$('invitePassword').value,confirmPassword=$('invitePasswordConfirm').value;if(password.length<8)return message('inviteMsg','Use at least 8 characters for the password.',true);if(password!==confirmPassword)return message('inviteMsg','The passwords do not match.',true);$('saveInvitePassword').disabled=true;message('inviteMsg','Saving your password…');try{const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('This invitation link is invalid or expired. Ask the owner to send a new invitation.');const {error}=await sb.auth.updateUser({password});if(error)throw error;await sb.auth.signOut();$('invitePassword').value='';$('invitePasswordConfirm').value='';showLogin();message('loginMsg','Password created successfully. Sign in with your email and new password.')}catch(e){message('inviteMsg',e.message||'Could not save password. Please try again.',true)}finally{$('saveInvitePassword').disabled=false}}
 function showApp(){ $('loginView').classList.add('hidden');$('appView').classList.remove('hidden') }
 async function login(){message('loginMsg','');const email=$('email').value.trim(),password=$('password').value;if(!email||!password)return message('loginMsg','Enter your email and password.',true);try{message('loginMsg','Connecting to secure sign-in…');const {data,error}=await sb.auth.signInWithPassword({email,password});if(error){message('loginMsg',error.message,true);return}message('loginMsg','Sign-in accepted. Loading your Mini-Mart account…');await boot();message('loginMsg','')}catch(err){console.error('Mini-Mart sign-in/dashboard loading error:',err);showLogin();message('loginMsg',err?.message||'Sign-in succeeded, but the dashboard could not load. Please try again.',true)}finally{$('loginBtn').disabled=false}}
 async function boot(){const {data:{user:u},error}=await sb.auth.getUser();if(error)throw error;if(!u)throw new Error('Sign-in completed, but no active session was found. Please refresh the page and sign in again.');user=u;const {data:members,error:me}=await sb.from('business_members').select('business_id,role,businesses(id,name,currency_symbol,currency_code,timezone,phone,address)').eq('business_id',BUSINESS_ID).eq('user_id',u.id).limit(1);if(me)throw me;if(!members?.length)throw new Error('This login is not assigned to the Mini-Mart business. Ask the owner to add your staff account.');role=members[0].role;business=members[0].businesses;$('businessLabel').textContent=`${business.name} · Cloud sync enabled`;$('userBadge').textContent=`${u.email} · ${role}`;$('productFormCard').classList.toggle('hidden',!canManage());$('businessSettingsCard').classList.toggle('hidden',!canManage());$('businessPhone').value=business.phone||'';$('businessAddress').value=business.address||'';showApp();await loadAll()}
@@ -86,8 +96,9 @@ function reportText(date){const r=getDay(date),methods=['cash','pos','transfer']
 function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
 function csv(){const rows=[['Date','Receipt','Items','Payment','Cashier ID','Total','Status'],...sales.map(s=>[s.sold_at,s.receipt_number,(s.sale_items||[]).map(l=>`${l.product_name} x${l.quantity}`).join('; '),s.payment_method,s.cashier_id,s.total,s.status])];download('mini-mart-sales-'+today()+'.csv',rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv;charset=utf-8')}
 function backup(){const payload={exported_at:new Date().toISOString(),business:business.name,business_id:BUSINESS_ID,products,sales,expenses};download('mini-mart-cloud-backup-'+today()+'.json',JSON.stringify(payload,null,2),'application/json')}
+$('saveInvitePassword').addEventListener('click',saveInvitePassword);
 $('loginBtn').addEventListener('click',login);$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('logoutBtn').onclick=async()=>{await sb.auth.signOut();user=null;showLogin()};$('refreshBtn').onclick=()=>loadAll().catch(fail);$('search').addEventListener('input',renderProducts);$('completeSale').onclick=()=>checkout().catch(fail);$('clearCart').onclick=()=>{cart={};renderCart()};$('saveProduct').onclick=()=>saveProduct().catch(fail);$('saveBusinessSettings').onclick=()=>saveBusinessSettings().catch(fail);$('clearProduct').onclick=clearProduct;$('addExpense').onclick=()=>addExpense().catch(fail);$('reportDate').onchange=renderAll;$('shareReport').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(reportText($('reportDate').value||today())),'_blank');$('downloadCSV').onclick=csv;$('downloadBackup').onclick=backup;
 sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')showLogin()});
-try{const {data:{session}}=await sb.auth.getSession();if(session)await boot();}catch(e){showLogin();message('loginMsg',e.message||'Unable to load your account.',true)}
+try{const {data:{session}}=await sb.auth.getSession();if(isInviteLink){if(session)showInvite();else{showLogin();message('loginMsg','This invitation link could not be verified. Ask the owner to resend it.',true)}}else if(session)await boot();}catch(e){showLogin();message('loginMsg',e.message||'Unable to load your account.',true)}
 </script>
 </body></html>
