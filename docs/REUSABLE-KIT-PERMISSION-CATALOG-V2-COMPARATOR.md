@@ -17,8 +17,8 @@ major version and scope.
 
 The comparator checks stable keys and complete row values for role membership
 edges (including ADMIN/INHERIT/SET options), object ownership, raw ACL entries
-(including grantor, grant option and column-level grants), default ACL entries
-(including creating role/global-vs-schema scope), and effective privileges.
+(including grantor, grant option as a compared value, and column-level grants), default ACL entries
+(including creating role and global-vs-schema scope, with grant options compared as values), and effective privileges.
 
 ## Deliberate limitations
 
