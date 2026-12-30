@@ -100,14 +100,32 @@ For each public wrapper, private implementation, Auth trigger function and times
 - [ ] Confirm trigger-only functions have no direct browser execution path.
 - [ ] Confirm Auth metadata is used only for display information, never authorization.
 
-## 7. Installation go/no-go record
+## 7. Dedicated RPC-owner feasibility proof
+
+Complete this section in a disposable Supabase project running the same supported migration workflow and PostgreSQL major version as the intended customer environment. Documentation that `postgres` can create roles is not a substitute for these tests.
+
+- [ ] Record PostgreSQL major/minor version and exact `session_user` / `current_user` during a CLI migration.
+- [ ] Confirm the effective migration role can create a dedicated `NOLOGIN` role with `NOSUPERUSER`, `NOCREATEROLE`, `NOCREATEDB`, `NOREPLICATION`, and `NOBYPASSRLS`.
+- [ ] Confirm the migration role can grant only the required role membership with the correct PostgreSQL-version-specific `SET`/`ADMIN` options.
+- [ ] Confirm the migration role can `SET ROLE` to the new function owner, or otherwise meets the server's ownership-transfer requirements.
+- [ ] Create a disposable test function, transfer its owner to the new role, and verify `pg_proc.proowner` and effective EXECUTE ACLs.
+- [ ] Verify the new role has no login, superuser, CREATEROLE, CREATEDB, replication, or BYPASSRLS capability and no membership in Supabase-managed roles.
+- [ ] Verify the new function owner is not an owner of tenant application tables and does not bypass RLS.
+- [ ] Exercise the test function against RLS-protected tenant rows; verify only explicitly permitted operations succeed.
+- [ ] Test membership-helper access without recursive policy evaluation or cross-tenant visibility.
+- [ ] Re-run the next migration and a fresh install to confirm repeatability and stable ownership.
+- [ ] Record exact commands, role membership options, object owners, and effective grants in the redacted evidence report.
+
+**Fail closed:** If any required role creation, membership, `SET ROLE`, ownership-transfer, or RLS test fails, stop. Do not grant `supabase_admin` membership, `BYPASSRLS`, or table ownership as a workaround. The alternative must be separately designed and reviewed.
+
+## 8. Installation go/no-go record
 
 | Gate | Result | Evidence / notes |
 |---|---|---|
 | Correct target project | Pending |  |
 | Supported migration identity confirmed | Pending |  |
 | Role memberships reviewed | Pending |  |
-| Function-owner model proven | Pending |  |
+| Function-owner role creation + membership + ownership transfer proven | Pending |  |
 | Global + schema defaults reviewed | Pending |  |
 | Sentinel-object tests passed | Pending |  |
 | No dangerous browser table privileges | Pending |  |
@@ -118,7 +136,7 @@ For each public wrapper, private implementation, Auth trigger function and times
 
 **Decision:** Do not author or execute customer migrations until all critical gates pass in a disposable project.
 
-## 8. Evidence report template
+## 9. Evidence report template
 
 Keep only non-secret metadata:
 
@@ -136,6 +154,6 @@ Keep only non-secret metadata:
 - Open blockers:
 - Reviewer and approval:
 
-## 9. Safety boundary
+## 10. Safety boundary
 
 This checklist and its companion SQL are diagnostic artifacts only. They do not create roles, change default privileges, grant/revoke access, enable RLS, create tables, install triggers, or deploy the Mini-Mart. No production changes are authorized by completing this checklist.
