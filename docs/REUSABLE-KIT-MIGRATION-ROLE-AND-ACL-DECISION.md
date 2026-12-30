@@ -157,3 +157,25 @@ The test did not change or attempt to change `supabase_admin` defaults. That pat
 This record is a review gate, not a migration. No executable migration is authorized by it. The clean-install SQL sequence remains blocked until the role/owner behavior, private-helper execution model, frontend grants, and disposable-project tests are proven.
 
 No merge to main, production SQL, deployment, or customer installation is authorized by this document.
+
+
+## 11. Dedicated function-owner disposable transaction test — 2026-12-30
+
+The user approved a transaction-only feasibility test on `MiniMart-Disposable-Validation` (PostgreSQL 17.12), explicitly excluding production, `supabase_admin`, application migrations, and persistent ACL changes.
+
+The disposable test passed these checks:
+
+- Created `mini_mart_function_owner` with NOLOGIN, NOINHERIT, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION, and NOBYPASSRLS.
+- Granted membership to `postgres` with ADMIN FALSE, INHERIT FALSE, SET TRUE; the catalog recorded those exact options and SET ROLE succeeded.
+- Transferred a harmless function's ownership to the dedicated role and created another function while SET ROLE was active; both had the expected owner.
+- Revoked the dedicated creator's global default function EXECUTE from PUBLIC within the transaction. The new function had no PUBLIC default EXECUTE; anon and service_role had no effective EXECUTE.
+- Explicitly granted EXECUTE to authenticated while acting as the function owner. An authenticated-role invocation succeeded.
+- The role was not the probe table owner and did not have BYPASSRLS. Both a direct query as the role and a SECURITY DEFINER function owned by the role saw only the single row permitted by the test RLS policy.
+
+The transaction rolled back. Follow-up verification found no dedicated role, probe schema, probe table, probe functions, or default-ACL rows for the test role. No persistent changes remained.
+
+**Decision update:** the dedicated restricted function-owner model is now feasible on the tested disposable PostgreSQL 17.12 project and remains the preferred design candidate. It is not yet approved for production implementation. The full Mini-Mart policy graph, helper recursion, auth.uid() propagation, complete RPC dependency grants, CLI migration flow, and customer-project variation remain untested. Do not broaden the role's grants beyond the eventual reviewed dependency manifest.
+
+A first test attempt failed at the explicit function-call permission check because the grant was not issued while acting as the function owner; that transaction rolled back cleanly. The corrected transaction issued the grant under SET ROLE and passed.
+
+No supabase_admin changes, application migrations, persistent ACL changes, production changes, merge, deployment, release, or customer installation occurred.
