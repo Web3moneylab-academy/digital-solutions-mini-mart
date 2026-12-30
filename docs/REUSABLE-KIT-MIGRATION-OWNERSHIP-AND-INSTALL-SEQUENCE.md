@@ -191,3 +191,12 @@ All test DDL and ACL changes were inside a transaction and rolled back. Read-onl
 This upgrades the dedicated role from merely plausible to technically feasible for the tested PostgreSQL 17.12 path. It does not validate the complete Mini-Mart policy graph, helper recursion, auth.uid() propagation, Auth triggers, the Supabase CLI migration lifecycle end-to-end, or customer projects with differing configuration. The proposed owner role remains a candidate design, not an executable migration decision. Its privileges must be narrowly derived from the reviewed function dependency graph. No supabase_admin path was tested.
 
 No persistent changes, application migrations, production changes, merge, deployment, release, or customer installation occurred.
+
+
+## 9. Temporary schema CREATE lifecycle verified — 2026-12-30
+
+A separately approved transaction-only disposable test validated the ownership phase boundary. The dedicated function-owner role received temporary USAGE and CREATE on an isolated schema, created a SECURITY DEFINER function, and received an explicit authenticated EXECUTE grant. CREATE was then revoked while USAGE remained.
+
+The role could no longer create a new function in that schema, while the already-owned function continued to execute for authenticated and returned the expected result. The transaction rolled back, and read-only verification confirmed all probe objects, role, and role-specific default ACL entries were absent.
+
+The install sequence may therefore use temporary schema CREATE only around reviewed function creation/ownership transfer, followed by immediate revoke and catalog assertions. This remains a narrow PostgreSQL 17.12 proof, not authorization to execute an application migration or production change.
