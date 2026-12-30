@@ -206,3 +206,37 @@ The Kit is not ready for release until:
 - Do not merge `product-kit-foundation` into `main`, deploy, or publish the Kit based only on this document.
 - Backup/restore and business deletion remain outside Kit v1 scope as previously approved.
 - If a disposable project is not available, keep the matrix as a release-preparation artifact and do not substitute production for staging.
+
+
+---
+
+## 12. Binding additional release-blocker tests — 2026-12-30
+
+These cases supplement the existing matrix and supersede any implication that checkout retry safety is optional.
+
+### Checkout idempotency (mandatory)
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| CO-23 | Two concurrent requests from the same actor/business use the same idempotency key and same normalized payload. | Exactly one logical sale; both calls resolve to the same sale result; one stock decrement, one set of movements and one audit event. |
+| CO-24 | Same actor/business/key is reused with a different normalized payload. | Conflict; original sale and all related rows remain unchanged. |
+| CO-25 | First checkout commits but response is deliberately lost; client retries with same key and payload. | Original result is replayed; no second sale or stock decrement. |
+| CO-26 | Failure is injected between idempotency reservation and sale completion. | Transaction rolls back consistently; retry can safely proceed and no false completed key remains. |
+| CO-27 | Different actors or different businesses use the same opaque key. | Keys are isolated by actor and business; no cross-actor or cross-tenant result disclosure. |
+| CO-28 | Key is malformed, blank, oversized or missing. | Rejected according to the final API contract; no sale mutation. |
+
+### Cross-operation and trigger tests
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| X-01 | Archive and checkout race for the same product in separate sessions. | Product row locking gives deterministic serialization; no checkout succeeds against a product already archived at its serialization point. |
+| X-02 | A sale/stock movement references a product belonging to another tenant. | Rejected by tenant-consistent FK or trusted function validation; no cross-tenant reference persists. |
+| X-03 | Auth signup creates a profile through the Auth trigger while direct browser INSERT on profiles is denied. | Signup succeeds through the intended trigger security path; browser direct INSERT remains denied. |
+| X-04 | Auth profile trigger insert is forced to fail. | Observed signup transaction behavior matches the documented failure policy; no orphan/partial Auth/profile state. |
+| X-05 | Authenticated caller invokes each public gateway and the nested implementation reads auth.uid(). | auth.uid() remains the actual JWT actor throughout the call chain; forged payload actor IDs cannot change authorization. |
+| X-06 | Trusted role attempts required writes with RLS enabled and no table ownership/BYPASSRLS. | Only explicitly policy-authorized rows/operations succeed; all other writes fail closed. |
+| X-07 | Removed member or downgraded role retries a gateway using a still-valid JWT. | Current database membership/role is re-evaluated; stale client state does not preserve access. |
+
+### Matrix completion rule
+
+CO-23 through CO-28 and X-01 through X-07 are mandatory, not optional extensions. In particular, failure to implement and pass checkout idempotency is a release blocker. The test suite remains unexecuted until a suitable disposable project and reviewed migrations exist.
