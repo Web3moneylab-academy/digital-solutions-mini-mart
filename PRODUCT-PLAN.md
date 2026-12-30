@@ -103,3 +103,6 @@ The current frontend's actual reads, writes and RPC calls are mapped to a narrow
 The proposed clean-install RLS policies and atomic first-owner onboarding RPC are drafted in `docs/sql/REUSABLE-KIT-RLS-AND-ONBOARDING-DRAFT.sql`, with security decisions, unresolved risks and disposable-project acceptance tests in `docs/REUSABLE-KIT-RLS-AND-ONBOARDING-REVIEW.md`. These files end in ROLLBACK / are design-only and have not been executed. The current frontend permission map and least-privilege grant draft remain separate inputs; reconcile them before preparing an install migration.
 
 The customer-hosted first-shop onboarding UI behavior, zero-membership state handling, RPC requirements, idempotency safeguards and disposable-project acceptance gates are specified in `docs/REUSABLE-KIT-FIRST-SHOP-ONBOARDING-UI-SPEC.md`. This is design-only; no frontend code or database resources were changed. The UI must remain feature-flagged off until the RPC is installed and tested in a disposable Supabase project.
+
+
+The first-shop creation RPC proposal now includes caller-scoped idempotency using a unique (user_id, request_key) ledger, canonical payload matching, transactional retry behavior and concurrency tests. See docs/REUSABLE-KIT-ONBOARDING-IDEMPOTENCY-DESIGN.md. The RLS/onboarding SQL remains a rollback-only draft; no database or frontend changes were deployed.
