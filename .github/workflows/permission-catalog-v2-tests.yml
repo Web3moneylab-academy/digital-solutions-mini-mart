@@ -8,6 +8,7 @@ on:
       - "docs/schemas/REUSABLE-KIT-PERMISSION-CATALOG-V2.schema.json"
       - "docs/REUSABLE-KIT-PERMISSION-CATALOG-V2-DRAFT.json"
       - "tests/**"
+      - "scripts/permission_catalog_v2_compare.py"
       - "requirements-dev.txt"
       - ".github/workflows/permission-catalog-v2-tests.yml"
   pull_request:
