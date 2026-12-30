@@ -68,7 +68,15 @@ class PermissionCatalogV2ComparatorTests(unittest.TestCase):
 
     def test_duplicate_membership_key_fails(self):
         expected, actual = pair()
-        actual["role_memberships"].append(dict(actual["role_memberships"][0]))
+        membership = {
+            "granted_role": "mini_mart_function_owner",
+            "member_role": "installer",
+            "grantor": "postgres",
+            "admin_option": False,
+            "inherit_option": False,
+            "set_option": True
+        }
+        actual["role_memberships"] = [membership, dict(membership)]
         self.assertTrue(any("duplicate actual key" in e for e in compare(expected, actual, SCHEMA)))
 
     def test_membership_inherit_set_and_admin_options_are_compared(self):
