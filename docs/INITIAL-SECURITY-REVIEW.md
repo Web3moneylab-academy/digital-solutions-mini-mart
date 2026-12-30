@@ -74,3 +74,24 @@ Before any customer kit release:
 - Verify effective privileges with `has_table_privilege` and run cross-tenant negative tests after changes.
 
 This finding also warrants a separate review of the live production project. Do not apply a blanket revoke without first checking application dependencies and testing a precise remediation in an isolated environment.
+
+
+## Confirmed effective privileges and default privileges (follow-up audit)
+
+A second read-only check used PostgreSQL's `has_table_privilege` against all 10 public application tables. It confirms:
+- `anon` has effective `TRUNCATE` privilege on all 10 tables, despite having no effective SELECT/INSERT/UPDATE/DELETE on those tables.
+- `authenticated` has effective SELECT, INSERT, UPDATE, DELETE and TRUNCATE privileges on all 10 tables.
+- RLS is enabled on all 10 tables, but RLS does not filter or block TRUNCATE.
+
+The default-privilege inspection also found broad defaults for objects created by `supabase_admin` in `public`: new tables default to broad privileges for anon, authenticated and service_role; new functions default to EXECUTE for anon, authenticated and service_role. A separate default ACL for objects created by `postgres` in `public` gives anon and authenticated table-level `TRUNCATE`, `REFERENCES` and `TRIGGER`, and default function EXECUTE only to postgres. These are creator-specific defaults and both must be considered when preparing a customer installation baseline.
+
+### Proposed least-privilege baseline (not applied)
+
+For the reusable kit, the migration should:
+1. Revoke all table privileges on application tables from `anon`.
+2. Revoke `TRUNCATE`, `REFERENCES`, and `TRIGGER` from `authenticated` on application tables; retain only the CRUD operations needed by the browser, with RLS policies determining which rows and operations are allowed.
+3. Set explicit default privileges for every role that creates application objects so future public tables do not grant broad privileges to anon, and authenticated receives only the approved minimum. Also set function defaults so new privileged functions are not executable by PUBLIC/anon by default.
+4. Explicitly grant EXECUTE on each intended client-callable RPC to `authenticated` only; keep internal and maintenance functions inaccessible to browser roles.
+5. Re-check effective privileges with `has_table_privilege`, inspect function EXECUTE grants, and run positive and negative RLS tests as separate test users.
+
+The exact SQL must be tested against a disposable customer-like Supabase project first. Because the current live app is functional and some operations depend on RPCs, do not apply the proposed baseline to production without a reviewed dependency map, rollback plan, and explicit approval.
