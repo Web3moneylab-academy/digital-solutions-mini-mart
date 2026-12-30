@@ -9,7 +9,7 @@
 
 The clean-install Kit needs a privilege model that is safe after installation and remains safe when later migrations create new tables, sequences, and functions. The production audit found creator-specific default ACLs and a meaningful difference between objects created by postgres and objects created by supabase_admin. The normal production migration session cannot alter supabase_admin defaults, and must not be elevated merely to work around that limitation.
 
-This record prevents the Kit migration files from assuming that a role name, owner, or default ACL is the same across Supabase projects.
+This record prevents the Kit migration files from assuming that a role name, owner, or default ACL is the same across Supabase projects. The companion `docs/REUSABLE-KIT-MIGRATION-OWNERSHIP-AND-INSTALL-SEQUENCE.md` now records the Supabase documentation review of a dedicated `NOLOGIN` RPC-owner role: plausible under the standard `postgres` migration workflow, but not proven until role membership options, `SET ROLE`, ownership transfer, and RLS behavior pass in a disposable project.
 
 ## 2. Non-negotiable boundary
 
@@ -34,6 +34,7 @@ Before finalizing executable migrations, capture and review:
 6. Whether Supabase Auth triggers and platform-created objects have a different owner or ACL path.
 7. Whether private is absent from the exposed PostgREST schema list.
 8. Whether RLS expressions can evaluate the private membership helper without granting browser users general private-schema access or direct invocation of internal implementation functions.
+9. Whether the migration role can create the proposed `NOLOGIN` RPC-owner role, grant the required PostgreSQL-version-specific membership options, assume it for function ownership transfer, and keep its functions subject to the intended RLS policies.
 
 Record exact outputs and role/object owners in a disposable-project test report. Redact credentials and project secrets.
 
@@ -66,7 +67,7 @@ Column-level grants must be checked with effective privilege functions as well a
 - Private implementation functions: do not grant direct browser EXECUTE. A narrowly scoped policy helper may require a specific execution arrangement, which must be tested and documented.
 - Trigger functions: no browser EXECUTE.
 - Restore and backup functions: excluded from Kit v1.
-- Every SECURITY DEFINER function: empty search_path, fully qualified object references, explicit identity/tenant/role checks, reviewed owner and narrow ACL.
+- Every SECURITY DEFINER function: empty or otherwise fixed safe search_path, fully qualified object references, explicit identity/tenant/role checks, reviewed owner and narrow ACL. Prefer a dedicated `NOLOGIN`, `NOBYPASSRLS` owner for approved internal business functions only after the role/ownership/RLS proof passes; do not use `supabase_admin` membership or broad `BYPASSRLS` as a workaround.
 
 ### Sequence and schema access
 
