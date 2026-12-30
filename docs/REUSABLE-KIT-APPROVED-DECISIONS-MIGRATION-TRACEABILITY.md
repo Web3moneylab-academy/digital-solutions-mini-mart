@@ -61,3 +61,23 @@ Additional checks:
 ## 5. Safety boundary
 
 This document and the approved decisions are repository planning artifacts only. No SQL has been executed, no production database or Auth configuration has been changed, no backup/cron/Storage resource has been changed, no production application has been deployed, and no merge to `main` has been performed.
+
+
+---
+
+## 6. Binding authorization-model supersession — 2026-12-30
+
+This section supersedes conflicting implementation wording in the earlier traceability rows.
+
+- The archive RPC is a public SECURITY DEFINER gateway explicitly owned by the dedicated trusted role, with a private implementation if that is the final tested structure. It is **not** a SECURITY INVOKER wrapper. The dedicated role must pass hosted disposable-project feasibility tests and remain NOLOGIN, non-table-owner and NOBYPASSRLS.
+- All public business gateways follow the latest trusted-function authorization model and dependency graph. The role must be explicitly assigned; never rely on the migration executor as implicit function owner.
+- The membership helper must read membership through a non-recursive root RLS path; no BYPASSRLS or tenant-table ownership shortcut.
+- Trusted-role writes require explicit narrow RLS policies. SECURITY DEFINER does not bypass RLS for the proposed NOBYPASSRLS non-owner role.
+- Checkout idempotency is now a mandatory release blocker, not merely a future consideration. The public API and browser client must share the caller/business-scoped key and replay contract.
+- The frontend gap audit is authoritative for current browser calls and required UI changes: customer-owned Supabase config, no production fallback, remove all backup/restore, archive RPC, checkout `other`, onboarding state, checkout idempotency, and no direct product UPDATE.
+- Backup/restore is absent from Kit v1 entirely, including export UI/function, restore UI/function/RPC, grants and resources.
+- No implementation or test is implied by this traceability record; all hosted role, RLS, ACL and disposable-project proofs remain pending.
+
+See `REUSABLE-KIT-FRONTEND-TO-API-IMPLEMENTATION-GAP-AUDIT.md`, `REUSABLE-KIT-TRUSTED-FUNCTION-AUTHORIZATION-MODEL.md`, `REUSABLE-KIT-AUTHORIZATION-DEPENDENCY-GRAPH-RECONCILIATION.md` and `REUSABLE-KIT-RPC-BODY-AUTHORIZATION-GAP-REGISTER.md`.
+
+**Status remains NOT INSTALL-READY.**
