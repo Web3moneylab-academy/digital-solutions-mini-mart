@@ -10,16 +10,17 @@
 
 begin;
 
--- Role-specific defaults must be set for the actual object-creating role.
--- Example only; replace <migration_owner> after verifying the role:
--- ALTER DEFAULT PRIVILEGES FOR ROLE <migration_owner> IN SCHEMA public
---   REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
--- ALTER DEFAULT PRIVILEGES FOR ROLE <migration_owner> IN SCHEMA public
---   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
--- ALTER DEFAULT PRIVILEGES FOR ROLE <migration_owner> IN SCHEMA public
---   REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated;
--- These statements do not alter supabase_admin defaults and must not be
--- attempted by granting extra role membership to the migration user.
+-- Default ACL strategy is intentionally unresolved until the actual object-
+-- creating role is verified in a disposable Supabase project.
+-- IMPORTANT: PostgreSQL global default privileges and per-schema defaults
+-- compose additively. A per-schema REVOKE cannot cancel a privilege granted
+-- globally. In particular, default PUBLIC EXECUTE on new functions must be
+-- addressed at the global default-privilege level for the actual creator,
+-- then any schema-specific grants must be reviewed separately.
+-- Do not paste example ALTER DEFAULT PRIVILEGES statements until the creator,
+-- global defaults, schema defaults, and role inheritance are inspected.
+-- These statements cannot alter supabase_admin defaults unless executed with
+-- the required authority; do not grant extra role membership as a workaround.
 
 -- Remove inherited/direct browser access first; explicit grants follow.
 revoke all privileges on table
@@ -42,10 +43,10 @@ grant update (phone, address) on public.businesses to authenticated;
 -- Current page: discover memberships and display staff list; no staff writes yet.
 grant select on public.business_members to authenticated;
 
--- Current page: load products and directly archive by UPDATE.
--- Create/edit remain behind save_product RPC.
+-- Current approved Kit design: all product mutations use trusted RPCs.
+-- save_product handles create/edit; archive_product handles soft archive.
+-- No direct browser UPDATE grant is required.
 grant select on public.products to authenticated;
-grant update (is_active) on public.products to authenticated;
 
 -- Current page: load completed/voided sales and nested receipt lines only.
 grant select on public.sales, public.sale_items to authenticated;
@@ -58,6 +59,9 @@ grant select, insert on public.expenses to authenticated;
 -- stock_movements and audit_logs (trusted RPC internals).
 -- Staff-management writes are not granted until the feature is implemented.
 -- Business INSERT is reserved for atomic create_business_with_owner RPC.
+-- RPC EXECUTE grants are defined separately by exact function signature:
+-- authenticated may execute only the approved public wrappers and
+-- create_business_with_owner; private implementations remain inaccessible.
 
 -- Explicitly deny dangerous table-level privileges, including those inherited
 -- from PUBLIC. RLS does not protect TRUNCATE.
