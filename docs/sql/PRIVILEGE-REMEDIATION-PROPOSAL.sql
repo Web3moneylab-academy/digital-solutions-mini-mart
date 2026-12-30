@@ -175,3 +175,49 @@
 --
 -- No persistent ACL change, production change, merge, deploy, release or
 -- customer installation is authorized by this document.
+
+
+-- 9. DEDICATED FUNCTION-OWNER FEASIBILITY TEST — 2026-12-30
+--
+-- User-approved, transaction-only test on MiniMart-Disposable-Validation,
+-- PostgreSQL 17.12. No application objects were touched.
+--
+-- The test created mini_mart_function_owner with:
+--   NOLOGIN, NOINHERIT, NOSUPERUSER, NOCREATEDB, NOCREATEROLE,
+--   NOREPLICATION, NOBYPASSRLS.
+-- Membership to postgres was recorded as ADMIN FALSE, INHERIT FALSE,
+-- SET TRUE. SET ROLE succeeded.
+--
+-- A harmless function's owner was successfully transferred to the dedicated
+-- role. A second function created while SET ROLE was active was also owned by
+-- the dedicated role. Its own global default ACL successfully revoked
+-- function EXECUTE from PUBLIC.
+--
+-- A two-row tenant-labelled probe table was owned by postgres, not by the
+-- dedicated role, and had RLS enabled. The dedicated role had SELECT and a
+-- narrow policy allowing one tenant row. A SECURITY DEFINER function owned
+-- by the dedicated role returned only that one permitted row. This confirmed
+-- RLS remained active because the function owner was neither table owner nor
+-- BYPASSRLS.
+--
+-- The test function had no default PUBLIC EXECUTE; anon and service_role had
+-- no effective EXECUTE. An explicit EXECUTE grant to authenticated, issued
+-- while acting as the function owner, allowed the authenticated-role call.
+--
+-- A first attempt to grant EXECUTE outside SET ROLE did not complete the
+-- test; that transaction rolled back. The corrected transaction granted as
+-- the dedicated function owner and passed all assertions.
+--
+-- ROLLBACK completed. Follow-up read-only verification confirmed the role,
+-- probe schema, table, functions, and dedicated-role default ACL rows absent.
+-- No persistent role, ACL, or schema changes remain.
+--
+-- This proves the minimal dedicated-owner mechanics on this disposable
+-- PostgreSQL 17.12 project only. Full Mini-Mart RLS/helper graph, auth.uid()
+-- propagation, RPC dependency grants, Auth triggers, end-to-end CLI migration
+-- behavior, and customer-project variations remain untested. No supabase_admin
+-- behavior was tested. The role's eventual privileges must be narrowly
+-- derived from a reviewed function dependency graph.
+--
+-- No application migration, production change, merge, deploy, release, or
+-- customer installation is authorized by this test.
