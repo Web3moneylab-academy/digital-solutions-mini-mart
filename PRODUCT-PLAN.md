@@ -58,6 +58,8 @@ This branch is a productization workspace. The live Mini-Mart app on `main` rema
 
 Payment-provider integration is deliberately not selected yet. No live payment processing should be added until the provider, webhook verification, refunds, renewals and reconciliation are designed.
 
+- The customer-hosted Reusable Kit's clean-install database scope, confirmed object inventory, migration dependency order, least-privilege/RLS requirements, RPC and backup boundaries, proposed repository layout and release gates are specified in `docs/REUSABLE-KIT-CLEAN-INSTALL-SCHEMA-SPEC.md`. This is a design specification only; exact schema extraction and disposable-project tests are still required before executable migrations or customer release.
+
 ## Delivery sequence
 
 ### Phase 1 — Safe product workspace
