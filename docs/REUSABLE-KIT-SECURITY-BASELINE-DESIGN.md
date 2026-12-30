@@ -165,3 +165,18 @@ Next:
 3. Review the complete migration-owner/default-ACL approach for a fresh Supabase project.
 4. Execute the install and tests only in a disposable customer-like project.
 5. Obtain explicit approval before any production changes (which are not required for the customer-hosted Kit).
+
+
+## 11. Frontend permission reconciliation (2026-12-30)
+
+A source-level scan of the current `index.html` is recorded in `docs/REUSABLE-KIT-FRONTEND-PERMISSION-MAP.md`. It narrows the initial grant design: the current page does not directly write memberships, business_settings, stock_movements, audit_logs, sales, or sale_items. It uses RPCs for sales, product create/edit, void, and restore; it directly updates business contact details and product archive state, and inserts expenses.
+
+Therefore, do not grant future staff-management or settings permissions merely because a policy exists. Start with the actual page's narrow grants:
+- businesses: SELECT, UPDATE;
+- business_members: SELECT;
+- products: SELECT, UPDATE (until archive is moved behind an RPC);
+- sales and sale_items: SELECT only;
+- expenses: SELECT, INSERT;
+- profiles, business_settings, stock_movements and audit_logs: no direct browser table grants for the current page.
+
+The membership discovery query embeds businesses, so both SELECT grants are needed. Product archival is the one direct product UPDATE; either retain it with manager/owner RLS or move it into a dedicated archive RPC before removing UPDATE. Business creation remains RPC-only. This matrix is source-level evidence and must be checked against all repository files and runtime tests before release.
