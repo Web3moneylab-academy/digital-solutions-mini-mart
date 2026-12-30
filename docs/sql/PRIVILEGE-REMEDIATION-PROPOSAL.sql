@@ -61,11 +61,16 @@ FROM PUBLIC, authenticated;
 -- service_role. The postgres table defaults include DML-adjacent elevated
 -- privileges (TRUNCATE, REFERENCES, TRIGGER) for anon/authenticated/service_role.
 --
--- SECTION B — future tables created by supabase_admin
+-- SECTION B — future tables created by supabase_admin (ADMINISTRATOR ONLY)
 -- Default privileges are creator-specific. These statements only affect
 -- future objects created by this role in public, not existing objects.
--- Do not apply until confirming this role is an appropriate target and that
--- no required application workflow relies on automatic default grants.
+-- Read-only role inspection found the current migration session is postgres,
+-- postgres is NOT a member of supabase_admin, and postgres is not a superuser.
+-- Therefore this section is expected to fail when run by the normal postgres
+-- migration role. Do not include it in an ordinary migration transaction.
+-- It requires a separately authorized administrator procedure executed with
+-- sufficient authority, or an approved change to role membership. Do not grant
+-- role membership merely to make this draft run; review the security impact.
 ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
   REVOKE ALL PRIVILEGES ON TABLES FROM PUBLIC, anon, authenticated;
 
@@ -77,7 +82,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
 
--- SECTION C — future objects created by postgres
+-- SECTION C — future objects created by postgres (NORMAL MIGRATION ROLE)
 -- The audit observed default TRUNCATE/REFERENCES/TRIGGER grants for browser
 -- roles from this creator. Remove only those elevated defaults here.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
