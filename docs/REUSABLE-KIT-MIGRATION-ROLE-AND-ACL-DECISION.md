@@ -1,0 +1,124 @@
+# Reusable Kit Migration-Owner and ACL Decision Record
+
+**Status:** Review gate / implementation decision record. Not executable SQL.
+**Branch:** product-kit-foundation
+**Captured:** 2026-12-30
+**Production impact:** None. No SQL was executed and no production resource was changed.
+
+## 1. Purpose
+
+The clean-install Kit needs a privilege model that is safe after installation and remains safe when later migrations create new tables, sequences, and functions. The production audit found creator-specific default ACLs and a meaningful difference between objects created by postgres and objects created by supabase_admin. The normal production migration session cannot alter supabase_admin defaults, and must not be elevated merely to work around that limitation.
+
+This record prevents the Kit migration files from assuming that a role name, owner, or default ACL is the same across Supabase projects.
+
+## 2. Non-negotiable boundary
+
+- Use a newly created, disposable Supabase project for all installation experiments.
+- Never use the production project as a test target.
+- Do not grant membership in supabase_admin, become superuser, or otherwise elevate the migration role to modify another role's defaults.
+- Do not assume that postgres is the owner of every object created by Supabase platform services.
+- Do not treat textual GRANT statements as proof of effective privileges.
+- Do not expose the private schema through PostgREST.
+- Do not grant browser roles TRUNCATE, REFERENCES, or TRIGGER on application tables.
+- Keep service-role credentials out of the browser bundle and customer-facing configuration.
+
+## 3. Required discovery on a disposable project
+
+Before finalizing executable migrations, capture and review:
+
+1. current_user, session_user, role membership and superuser status for the intended migration connection.
+2. Owners of every application table, sequence, and function after installation.
+3. Default ACL entries for the actual object-creating role in public and private.
+4. Effective privileges for anon, authenticated, PUBLIC where inspectable, and the trusted server role.
+5. Whether the migration connection can set defaults for its own created objects without changing another role's ACL.
+6. Whether Supabase Auth triggers and platform-created objects have a different owner or ACL path.
+7. Whether private is absent from the exposed PostgREST schema list.
+8. Whether RLS expressions can evaluate the private membership helper without granting browser users general private-schema access or direct invocation of internal implementation functions.
+
+Record exact outputs and role/object owners in a disposable-project test report. Redact credentials and project secrets.
+
+## 4. ACL design target
+
+The target is the effective privilege state, not a particular role-name recipe.
+
+### Browser table access
+
+| Table | Authenticated direct access in Kit v1 | Notes |
+|---|---|---|
+| profiles | No table CRUD | Auth trigger creates profile; any profile UI needs a separately reviewed narrow path |
+| businesses | SELECT; UPDATE only on phone/address columns | Creation only through atomic onboarding RPC |
+| business_members | SELECT | Staff-management writes deferred |
+| business_settings | No direct browser access | No current frontend operation |
+| products | SELECT | Create/edit/archive through reviewed RPCs |
+| sales | SELECT | All writes through checkout/void RPCs |
+| sale_items | SELECT | All writes through checkout RPC |
+| expenses | SELECT, INSERT | RLS must bind recorder to auth.uid and tenant membership |
+| stock_movements | SELECT only if required by UI; otherwise none | No browser INSERT/UPDATE/DELETE |
+| audit_logs | SELECT only if required by UI; otherwise none | No browser INSERT/UPDATE/DELETE |
+
+For every table, anon must have no effective privileges. Neither anon nor authenticated may have effective TRUNCATE, REFERENCES, or TRIGGER privileges. No client role may receive direct DELETE on tenant data in v1.
+
+Column-level grants must be checked with effective privilege functions as well as the table-level matrix. RLS remains mandatory; grants alone do not authorize rows.
+
+### Function access
+
+- Public RPC wrappers: revoke EXECUTE from PUBLIC and anon; grant only to authenticated where the API contract requires it.
+- Private implementation functions: do not grant direct browser EXECUTE. A narrowly scoped policy helper may require a specific execution arrangement, which must be tested and documented.
+- Trigger functions: no browser EXECUTE.
+- Restore and backup functions: excluded from Kit v1.
+- Every SECURITY DEFINER function: empty search_path, fully qualified object references, explicit identity/tenant/role checks, reviewed owner and narrow ACL.
+
+### Sequence and schema access
+
+The current schema draft uses UUID defaults and does not yet establish a need for browser sequence access. Do not grant sequence privileges pre-emptively. Verify whether any identity/serial columns or frontend operations actually require them.
+
+Grant schema USAGE only where the API access path demonstrably requires it. The private schema must remain outside PostgREST's exposed schemas. Do not grant broad private-schema USAGE merely to make internal RPC implementations callable.
+
+## 5. Required frontend alignment
+
+The earlier privilege draft predates the approved archive RPC decision. Its direct product archive grant is obsolete.
+
+Required Kit v1 browser behavior:
+- products: SELECT only; product creation/editing use save_product; archiving uses archive_product.
+- sales and sale_items: SELECT only; checkout and void are trusted RPC operations.
+- Checkout selector includes cash, pos, transfer, and other.
+- Restore UI, restore file handling, and restore RPC invocation are absent from the customer Kit bundle.
+- Business creation uses create_business_with_owner; no direct browser INSERT on businesses.
+- Onboarding request ledger has no browser table grants or policies.
+
+Before release, scan the entire shipped browser bundle and source tree for direct writes that contradict this table. Static scans must be supplemented by runtime API tests.
+
+## 6. Acceptance checks
+
+Run these checks after a disposable install and after a second migration that creates representative new objects:
+
+1. anon cannot SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, or create triggers on any application table.
+2. authenticated has only the exact table and column privileges in the approved matrix.
+3. authenticated cannot TRUNCATE, REFERENCES, or create triggers on application tables.
+4. PUBLIC grants and inherited role membership do not reintroduce dangerous privileges.
+5. New tables created by the documented migration role do not acquire dangerous browser grants by default.
+6. New functions do not acquire unintended PUBLIC or anon EXECUTE.
+7. New sequences do not acquire unnecessary browser privileges.
+8. The test reports object owners and effective ACLs, not only migration text.
+9. private is not exposed through PostgREST.
+10. Authenticated RLS queries can evaluate the role helper while direct browser calls to private implementation functions remain denied.
+11. Public wrappers are callable by authenticated users only and enforce their own tenant and role checks.
+12. The frontend has no direct product archive update, restore UI, or restore RPC reference.
+13. A second tenant and cashier/manager/owner test set confirms row-level isolation independently of grants.
+
+A failure in any item blocks Kit v1 release.
+
+## 7. Decision rule if Supabase role behavior differs
+
+If the disposable project shows that the documented migration role cannot establish a safe default ACL for objects it creates, do not silently change owners or elevate privileges. Stop and choose one of these reviewed paths:
+
+- Use a documented migration connection/owner that is already authorized to establish its own defaults, with the exact role and ownership recorded; or
+- Use explicit per-object ACL statements in every migration, plus a mandatory post-migration effective-privilege audit, while documenting the residual default-ACL risk for future objects.
+
+The second path is not considered complete until the acceptance checks prove that later migrations cannot accidentally expose new objects. Platform-managed objects with different owners require a separately documented and tested treatment.
+
+## 8. Release status
+
+This record is a review gate, not a migration. No executable migration is authorized by it. The clean-install SQL sequence remains blocked until the role/owner behavior, private-helper execution model, frontend grants, and disposable-project tests are proven.
+
+No merge to main, production SQL, deployment, or customer installation is authorized by this document.
