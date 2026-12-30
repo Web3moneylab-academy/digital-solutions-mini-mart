@@ -138,5 +138,40 @@
 -- ACLs and owners before any approved test. Rollback must restore only those
 -- captured entries. Never use broad GRANT ALL as a shortcut.
 --
--- No SQL execution, production change, merge, deploy, release or customer
--- installation is authorized by this document.
+-- 8. DISPOSABLE DEFAULT-ACL TRANSACTION TEST — 2026-12-30
+--
+-- On MiniMart-Disposable-Validation (PostgreSQL 17.12), current_user and
+-- session_user were postgres; rolsuper=false and membership in supabase_admin
+-- was false.
+--
+-- Within one explicit transaction, the test:
+--   - revoked postgres-created public TABLE defaults from anon,
+--     authenticated and service_role;
+--   - revoked postgres-created public SEQUENCE defaults from those roles;
+--   - revoked postgres-created FUNCTION EXECUTE defaults globally from PUBLIC
+--     (required because schema-specific REVOKE cannot cancel the built-in
+--     global PUBLIC function EXECUTE default);
+--   - revoked public-schema function EXECUTE defaults from anon,
+--     authenticated and service_role;
+--   - created a table, sequence and function sentinel in public.
+--
+-- Effective privilege checks returned false for all tested privileges:
+-- anon/authenticated SELECT and TRUNCATE on the table, service_role TRUNCATE,
+-- USAGE on the sequence for all three roles, and EXECUTE on the function for
+-- PUBLIC, anon, authenticated and service_role.
+--
+-- ROLLBACK completed. Follow-up checks confirmed all three sentinel objects
+-- absent and the original postgres default ACL entries unchanged. This proves
+-- the normal postgres connection can execute the ALTER DEFAULT PRIVILEGES
+-- statements and that the tested settings govern newly created public
+-- objects. It does NOT apply a persistent change.
+--
+-- IMPORTANT SCOPE CONSEQUENCE:
+-- Revoking function EXECUTE from PUBLIC in postgres global defaults affects
+-- future postgres-created functions in every schema, not only public. Any
+-- production design must inventory those schemas and explicitly restore only
+-- required execution grants for trusted callers. Do not blindly apply this
+-- global change. The disposable test did not alter supabase_admin defaults.
+--
+-- No persistent ACL change, production change, merge, deploy, release or
+-- customer installation is authorized by this document.
