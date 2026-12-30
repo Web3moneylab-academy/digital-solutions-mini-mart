@@ -50,7 +50,7 @@ This branch is a productization workspace. The live Mini-Mart app on `main` rema
 - Server-side billing webhook: verifies payment-provider signatures and updates subscription state.
 - Server-side entitlement helper: checks active subscription and allowed feature/usage.
 - Subscription/entitlement policy and atomic usage reservations are specified in `docs/SUBSCRIPTION-ENTITLEMENT-ARCHITECTURE.md`.
-- Admin console: DIGITAL SOLUTIONS support and subscription operations, with tightly restricted access.
+- Admin console: DIGITAL SOLUTIONS support and subscription operations, with tightly restricted access. The role model, workflows, audit controls and acceptance gates are specified in `docs/SUPER-ADMIN-CONSOLE-ARCHITECTURE.md`.
 
 Payment-provider integration is deliberately not selected yet. No live payment processing should be added until the provider, webhook verification, refunds, renewals and reconciliation are designed.
 
