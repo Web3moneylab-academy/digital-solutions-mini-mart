@@ -1,0 +1,89 @@
+# DIGITAL SOLUTIONS Retail Management Suite
+## Productization plan
+
+This branch is a productization workspace. The live Mini-Mart app on `main` remains unchanged.
+
+## Product editions
+
+### 1. Mini-Mart Reusable Kit
+- Customer deploys a separate copy into their own hosting and Supabase project.
+- Includes POS, products/inventory, expenses, staff roles, performance reports, CSV exports, backup and restore.
+- Delivered with setup guide, schema/migrations, configuration template, sample data option, and licence terms.
+- One-time licence; optional paid installation, customization, and support.
+
+### 2. Mini-Mart Cloud
+- DIGITAL SOLUTIONS hosts and maintains the application.
+- Multiple independent businesses share the platform, but never share business records.
+- Monthly or annual subscription, with plan entitlements, usage limits, support and backups.
+
+## Current foundation inspected
+
+- Frontend: single-page HTML application in `index.html`.
+- Authentication: Supabase Auth.
+- Data model: `businesses`, `business_members`, `business_settings`, `products`, `sales`, `sale_items`, `expenses`, `stock_movements`, `audit_logs`, and `profiles`.
+- Business data is keyed by `business_id`.
+- Existing RLS policies use `private.has_business_role(...)` for tenant membership and role checks.
+- Checkout, product save and sale void use database RPCs.
+- Existing application still hard-codes the original business ID in its frontend. It must be replaced with authenticated membership discovery and an explicit active-business context before becoming multi-business.
+- Existing live project contains the current shop's operational data and scheduled/private backup workflows. Do not repurpose it as a public customer test environment.
+
+## Non-negotiable safety boundaries
+
+1. Keep the existing production Supabase project, owner account, business ID, records, scheduled backups and storage bucket intact.
+2. Keep the live GitHub Pages deployment on `main` unchanged while product work is developed on `product-kit-foundation`.
+3. Do not add test businesses, test sales, or test users to the production database.
+4. Never expose a Supabase service-role key or backup secret in browser code, repository files, or customer kits.
+5. Every tenant-owned table and privileged database function must enforce the authenticated user's membership in the requested business. Frontend filtering alone is not tenant isolation.
+6. Subscription expiry and feature entitlements must be checked server-side; hiding buttons in the browser is not access control.
+7. A customer's backup and restore operations must be scoped to that customer's business only.
+
+## Proposed cloud architecture
+
+- `businesses`: tenant/shop profile.
+- `business_members`: user-to-business membership and role.
+- `business_settings`: receipt and operational settings.
+- `subscription_plans`: published plan definitions and feature limits.
+- `business_subscriptions`: business plan, status, billing period and renewal/expiry metadata.
+- `plan_entitlements`: feature and quota configuration.
+- `billing_events`: verified payment-provider events and idempotency references.
+- Server-side onboarding function: creates a business and owner membership safely.
+- Server-side billing webhook: verifies payment-provider signatures and updates subscription state.
+- Server-side entitlement helper: checks active subscription and allowed feature/usage.
+- Admin console: DIGITAL SOLUTIONS support and subscription operations, with tightly restricted access.
+
+Payment-provider integration is deliberately not selected yet. No live payment processing should be added until the provider, webhook verification, refunds, renewals and reconciliation are designed.
+
+## Delivery sequence
+
+### Phase 1 — Safe product workspace
+- Keep production `main` unchanged.
+- Document the current schema, RPCs, RLS policies and deployment process.
+- Create a separate staging Supabase project before schema or onboarding experiments.
+- Build repeatable database migrations and a clean install process.
+
+### Phase 2 — Reusable Kit
+- Replace hard-coded tenant configuration with a documented setup/configuration step.
+- Add safe first-owner onboarding for a fresh customer database.
+- Provide migration files, configuration example, optional demo seed, installation guide and licence.
+- Test in an isolated staging project before packaging.
+
+### Phase 3 — Cloud multi-business platform
+- Add business creation and business switching.
+- Audit every table, RPC, trigger, view, backup path and storage policy for tenant isolation.
+- Add subscription plans, server-side entitlements and payment webhook processing.
+- Add the DIGITAL SOLUTIONS super-admin console.
+- Test cross-tenant access denial before any customer launch.
+
+### Phase 4 — Commercial launch
+- Publish product documentation and support terms.
+- Pilot with a small number of consenting businesses.
+- Validate support workload, hosting costs and pricing before public launch.
+
+## Pricing hypotheses (not validated)
+
+- Reusable Kit: one-time licence, with optional setup/customization.
+- Cloud Basic: proposed ₦5,000/month.
+- Cloud Business: proposed ₦10,000/month.
+- Cloud Premium: proposed ₦20,000/month.
+
+These are working hypotheses only. Confirm costs, included usage, support scope and market willingness to pay before publishing prices.
