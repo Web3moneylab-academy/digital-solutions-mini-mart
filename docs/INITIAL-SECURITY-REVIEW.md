@@ -56,3 +56,21 @@ The catalog query did not return custom storage policies. Verify the private bac
 ## Important limitation
 
 The production catalog and function definitions were inspected read-only. No production SQL, migrations, data changes, or settings changes were made as part of this review.
+
+
+## Additional finding from privilege inspection — critical review item
+
+A read-only inspection of `information_schema.role_table_grants` found that the `authenticated` role has `TRUNCATE` privileges on at least `businesses`, `business_members`, `business_settings`, and `profiles`. The `anon` role also has `TRUNCATE` listed on these tables. The same inspection showed broad table privileges for authenticated users, including operations that should be constrained by RLS.
+
+This is a release-blocking privilege issue: PostgreSQL `TRUNCATE` is not governed by row-level security. A table's RLS policies do not protect it from a role that has TRUNCATE privilege. The anon listing must also be investigated; actual effective privileges and role inheritance should be confirmed before deciding the minimum safe grants.
+
+**No privileges were changed.** This review was read-only, and the live Mini-Mart must not be modified without explicit approval and a reviewed remediation plan.
+
+Before any customer kit release:
+- Revoke unnecessary `TRUNCATE`, `REFERENCES`, and `TRIGGER` privileges from `anon` and `authenticated` on application tables.
+- Grant only the required table-level operations to `authenticated`; rely on RLS for row authorization.
+- Keep privileged maintenance and backup access server-side.
+- Inspect default privileges so newly created tables do not reintroduce broad grants.
+- Verify effective privileges with `has_table_privilege` and run cross-tenant negative tests after changes.
+
+This finding also warrants a separate review of the live production project. Do not apply a blanket revoke without first checking application dependencies and testing a precise remediation in an isolated environment.
