@@ -1,6 +1,6 @@
 # Reusable Kit Migration Ownership and Repeatable Installation Design
 
-**Status:** Architecture decision draft — documentation only; not executable SQL.  
+**Status:** Architecture decision draft — documentation only; not executable SQL. Dedicated RPC-owner review added 2026-12-30; customer-project proof remains outstanding.  
 **Branch:** `product-kit-foundation`  
 **Date:** 2026-12-30  
 **Scope:** Migration identity, object ownership, default ACL handling, migration order, and fresh-install repeatability.  
@@ -42,11 +42,19 @@ Preferred design, subject to disposable-project proof:
 1. Create a dedicated NOLOGIN role for trusted Kit function execution (proposed name: `mini_mart_rpc_owner`) only if the supported migration identity is permitted to create and manage that role safely.
 2. Give it no SUPERUSER, CREATEROLE, CREATEDB, REPLICATION, BYPASSRLS, or login capability.
 3. Grant only the schema/table/sequence privileges required by the reviewed internal functions.
-4. Add narrowly scoped RLS policies for this role where trusted function operations need table access. The functions must still derive the end-user identity from `auth.uid()` and enforce tenant membership/role checks themselves.
-5. Make only the approved internal SECURITY DEFINER functions owned by this role. Keep public RPC wrappers SECURITY INVOKER.
-6. Revoke direct EXECUTE on private implementations from PUBLIC, anon, and authenticated. Grant only the exact wrapper/helper execution paths required.
+4. Do not make it owner of tenant application tables. It must not inherit `BYPASSRLS`; RLS must remain an active boundary during its execution.
+5. Add narrowly scoped RLS policies for this role only where trusted function operations need table access. Avoid policy-helper recursion and test the exact helper/table policy interaction. The functions must still derive the end-user identity from `auth.uid()` and enforce tenant membership/role checks themselves.
+6. Make only approved internal SECURITY DEFINER functions owned by this role. Keep public RPC wrappers SECURITY INVOKER.
+7. Revoke direct EXECUTE on private implementations from PUBLIC, anon, and authenticated. Grant only the exact wrapper/helper execution paths required.
+8. Set a fixed safe `search_path` (or use fully qualified names) for every SECURITY DEFINER function and schema-qualify all sensitive objects.
 
-If the supported Supabase migration identity cannot safely create/manage this role, **do not improvise with supabase_admin membership or broad BYPASSRLS**. Pause and evaluate a supported alternative in a disposable project before authoring executable migrations. The fallback ownership model must be documented and security-reviewed, not silently substituted.
+**Supabase-specific feasibility finding (documentation review, not project proof):** Supabase documents that the standard `postgres` database role has administrator privileges including creating roles, while not being a superuser. Supabase also documents that the Supabase CLI's temporary `cli_login_postgres` role switches to `postgres` for migrations, so migration-created objects belong to `postgres`. Supabase-managed service roles such as `supabase_admin` are reserved; do not grant membership in them. This makes a dedicated NOLOGIN role plausible under the documented standard workflow, but it does not by itself prove that a given project's migration session can grant membership with the required `SET`/`ADMIN` options or transfer ownership of functions. PostgreSQL 16+ changed role-membership semantics; installer logic must inspect the actual server version and membership options rather than assume pre-16 behavior.
+
+**Ownership-transfer requirement:** The migration executor must be able to create the role and be authorized to `SET ROLE` to it (or otherwise satisfy PostgreSQL's ownership-transfer rules) before changing function ownership. Test the exact `CREATE ROLE`, membership grant, `SET ROLE`, `ALTER FUNCTION ... OWNER TO`, and subsequent migration rerun sequence in a disposable Supabase project. Do not infer success merely because `CREATE ROLE` succeeds.
+
+**RLS requirement:** A non-login function owner without `BYPASSRLS` does not automatically bypass row policies. Keep it separate from tenant table ownership, and design/test the policies needed for its function queries. If the helper needs to read membership rows, explicitly test whether its policy can evaluate without recursion or accidental tenant broadening. Do not solve a policy problem by making the role a table owner or granting `BYPASSRLS` without a separate security decision.
+
+If the supported Supabase migration identity cannot safely create/manage this role and transfer ownership, **do not improvise with supabase_admin membership or broad BYPASSRLS**. Pause and evaluate a supported alternative in a disposable project before authoring executable migrations. The fallback ownership model must be documented and security-reviewed, not silently substituted.
 
 ### 2.4 Auth trigger function
 
@@ -151,7 +159,7 @@ This diagnostic must not print secrets or customer records. The exact query shou
 The following remain blockers before executable migrations or customer distribution:
 
 1. Prove the actual Supabase CLI migration identity and object ownership in a disposable customer-like project.
-2. Prove whether a dedicated NOLOGIN function-owner role can be created and safely used under Supabase's supported role model.
+2. Prove the dedicated NOLOGIN function-owner role can be created, granted with the required membership options, assumed for ownership transfer, and used without RLS bypass under the target PostgreSQL version.
 3. Complete global + schema default-ACL and sentinel-object tests.
 4. Integrate core schema, triggers, RLS, onboarding, business RPCs, and exact ACLs into ordered versioned migrations.
 5. Prove no effective browser TRUNCATE/REFERENCES/TRIGGER privileges.
