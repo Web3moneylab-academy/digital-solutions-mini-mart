@@ -113,6 +113,14 @@ class PermissionCatalogV2SchemaTests(unittest.TestCase):
         document["capabilities"]["role_membership_options"]["status"] = "unsupported"
         self.assertTrue(list(validator().iter_errors(document)))
 
+    def test_every_required_capability_must_be_complete_for_approval(self):
+        base = complete_approved_fixture()
+        for capability_name in base["capabilities"]:
+            with self.subTest(capability=capability_name):
+                document = copy.deepcopy(base)
+                document["capabilities"][capability_name]["status"] = "incomplete"
+                self.assertTrue(list(validator().iter_errors(document)))
+
 
 if __name__ == "__main__":
     unittest.main()
