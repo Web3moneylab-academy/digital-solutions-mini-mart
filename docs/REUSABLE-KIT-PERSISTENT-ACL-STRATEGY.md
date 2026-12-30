@@ -206,3 +206,8 @@ The user separately approved a narrowly scoped transaction test on `MiniMart-Dis
 **Limits still requiring design and tests:** this did not validate the full Mini-Mart RLS policy graph, membership-helper recursion, auth.uid() propagation, onboarding/checkout functions, Auth triggers, Supabase CLI migration invocation end-to-end, customer projects with different role configuration, or any `supabase_admin` creator path. The dedicated role's actual grants and ownership manifest must be derived from the reviewed function dependency graph; do not grant broad table or schema access. A separate approved test is required before any further database experiment.
 
 No persistent database changes, application migrations, production changes, merge, deployment, release, or customer installation were made or authorized.
+
+ 
+## 11. Ownership-transfer schema CREATE caveat
+
+The dedicated-owner transaction test granted USAGE and CREATE on the isolated probe schema to mini_mart_function_owner before transferring function ownership. The test did not revoke CREATE after transfer or prove continued function operation without it. Therefore, do not describe the no-CREATE steady-state requirement as fully proven yet. The intended design remains temporary CREATE only during exact function ownership transfer, followed by immediate revoke and effective-privilege verification. A separate disposable test must prove this sequence before executable migration authoring. The final trusted-role grant manifest records this as an open proof item.
