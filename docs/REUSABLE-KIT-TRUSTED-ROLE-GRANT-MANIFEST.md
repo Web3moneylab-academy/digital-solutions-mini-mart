@@ -150,3 +150,22 @@ Use catalog ownership, ACL, membership, and effective privilege checks. Do not a
 - Validate tenant-composite product references or retain strict RPC checks with negative cross-tenant tests.
 
 **Release remains blocked.** This manifest is a design artifact, not executable SQL. No role, grant, policy, function, migration, production resource, or customer installation was changed.
+
+
+## 10. Temporary schema CREATE lifecycle proof — 2026-12-30
+
+A separately approved transaction-only test on MiniMart-Disposable-Validation (PostgreSQL 17.12) closed the schema CREATE lifecycle proof:
+
+1. Created the restricted mini_mart_function_owner role and granted postgres SET-only membership (ADMIN FALSE, INHERIT FALSE, SET TRUE).
+2. Created an isolated probe schema and temporarily granted the dedicated role USAGE and CREATE.
+3. Created a SECURITY DEFINER function while acting as the dedicated role and explicitly granted EXECUTE to authenticated.
+4. Revoked CREATE from the dedicated role while retaining USAGE.
+5. Confirmed the role had no effective schema CREATE and retained schema USAGE.
+6. Attempted to create another function while acting as the dedicated role. PostgreSQL denied the operation for insufficient privilege, as expected.
+7. Invoked the pre-existing SECURITY DEFINER function as authenticated after CREATE was revoked. It executed successfully and returned the expected value (42).
+
+The entire transaction rolled back. Read-only verification confirmed the role, schema, probe function, and dedicated-role default ACL entries were absent.
+
+**Design consequence:** the proposed temporary-privilege sequence is technically feasible on this disposable PostgreSQL 17.12 environment: grant CREATE only for the ownership-transfer/create phase, revoke it immediately, retain USAGE, and assert no effective CREATE in steady state. This proof covers the isolated schema/function case only. It does not validate the full application migration, all function dependencies, or customer environments.
+
+No persistent changes, application migrations, production changes, merge, deployment, or release occurred.
