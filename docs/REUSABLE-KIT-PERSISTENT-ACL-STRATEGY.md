@@ -211,3 +211,19 @@ No persistent database changes, application migrations, production changes, merg
 ## 11. Ownership-transfer schema CREATE caveat
 
 The dedicated-owner transaction test granted USAGE and CREATE on the isolated probe schema to mini_mart_function_owner before transferring function ownership. The test did not revoke CREATE after transfer or prove continued function operation without it. Therefore, do not describe the no-CREATE steady-state requirement as fully proven yet. The intended design remains temporary CREATE only during exact function ownership transfer, followed by immediate revoke and effective-privilege verification. A separate disposable test must prove this sequence before executable migration authoring. The final trusted-role grant manifest records this as an open proof item.
+
+
+## 12. Temporary schema CREATE lifecycle proof — passed
+
+A separately approved transaction-only test on MiniMart-Disposable-Validation (PostgreSQL 17.12) confirmed the proposed lifecycle:
+
+- Temporarily grant USAGE and CREATE on an isolated schema to mini_mart_function_owner.
+- Create a SECURITY DEFINER function while acting as that role and grant EXECUTE explicitly to authenticated.
+- Revoke schema CREATE while retaining USAGE.
+- Verify effective CREATE is false and USAGE remains true.
+- Attempt to create another function as the dedicated role; PostgreSQL denies it for insufficient privilege.
+- Invoke the existing SECURITY DEFINER function as authenticated after the revoke; it succeeds and returns the expected result.
+
+The transaction rolled back. Follow-up checks confirmed the test role, schema, function, and role-specific default ACL rows were absent.
+
+This closes the isolated proof for temporary schema CREATE followed by a no-CREATE steady state. It does not validate the complete Mini-Mart function dependency graph, production migration, or customer projects. The final grant manifest continues to require exact ownership, ACL, and effective-privilege assertions.
