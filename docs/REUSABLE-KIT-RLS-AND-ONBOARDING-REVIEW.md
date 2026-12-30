@@ -88,3 +88,12 @@ Before installation or customer release:
 ## 7. Status
 
 The SQL file ends in ROLLBACK and has not been executed. No production table, policy, function, grant, Auth trigger, or setting was changed. No customer installation should use this draft yet.
+
+
+## 8. Retry-safe onboarding update
+
+The SQL review draft now includes a private-to-browser caller-scoped request ledger and extends create_business_with_owner with a required UUID request key. The unique (user_id, request_key) constraint serializes concurrent calls; normalized JSONB payload equality prevents accidental reuse of a key with changed shop details. The request ledger row and all shop bootstrap records are written in one transaction. The same key and same payload return the original business ID; failures roll back the ledger row and shop together.
+
+The companion security design is in docs/REUSABLE-KIT-ONBOARDING-IDEMPOTENCY-DESIGN.md. The ledger has no browser table grants or policies. Its business FK uses ON DELETE RESTRICT to avoid losing replay protection when a shop is deleted. Request-row retention and whether distinct keys may create multiple shops remain explicit product-policy decisions.
+
+This remains an unexecuted proposal. Concurrency behavior, function ownership/RLS bypass, grants/default ACLs, failure rollback and direct browser denial must all pass in a disposable Supabase project. The SQL file still ends in ROLLBACK.
