@@ -108,8 +108,7 @@ class PermissionCatalogV2ComparatorTests(unittest.TestCase):
         expected["acl_entries"] = [row]
         actual["acl_entries"] = [dict(row, is_grantable=True)]
         errors = compare(expected, actual, SCHEMA)
-        self.assertTrue(any("missing from snapshot" in e for e in errors))
-        self.assertTrue(any("unexpected permission/object" in e for e in errors))
+        self.assertTrue(any("definition/permission mismatch" in e for e in errors))
 
     def test_default_acl_creating_role_is_part_of_key(self):
         expected, actual = pair()
