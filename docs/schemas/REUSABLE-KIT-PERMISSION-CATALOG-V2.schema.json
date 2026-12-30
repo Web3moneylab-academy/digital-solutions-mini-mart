@@ -6,131 +6,448 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "format_version", "status", "engine", "scope", "capture", "capabilities",
-    "role_memberships", "object_owners", "acl_entries",
-    "default_acl_entries", "effective_privileges"
+    "format_version",
+    "status",
+    "engine",
+    "scope",
+    "capture",
+    "capabilities",
+    "role_memberships",
+    "object_owners",
+    "acl_entries",
+    "default_acl_entries",
+    "effective_privileges"
   ],
   "properties": {
-    "format_version": { "const": 2 },
-    "status": { "enum": ["draft", "snapshot", "approved"] },
+    "format_version": {
+      "const": 2
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "snapshot",
+        "approved"
+      ]
+    },
     "engine": {
-      "type": "object", "additionalProperties": false,
-      "required": ["product", "server_version", "server_version_num"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "server_version",
+        "server_version_num"
+      ],
       "properties": {
-        "product": { "const": "PostgreSQL" },
-        "server_version": { "type": "string", "minLength": 1 },
-        "server_version_num": { "type": "integer", "minimum": 10000 }
+        "product": {
+          "const": "PostgreSQL"
+        },
+        "server_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "server_version_num": {
+          "type": "integer",
+          "minimum": 10000
+        }
       }
     },
     "scope": {
-      "type": "object", "additionalProperties": false,
-      "required": ["schemas", "platform_schemas_excluded"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemas",
+        "platform_schemas_excluded"
+      ],
       "properties": {
-        "schemas": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
-        "platform_schemas_excluded": { "type": "boolean" }
+        "schemas": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "platform_schemas_excluded": {
+          "type": "boolean"
+        }
       }
     },
     "capture": {
-      "type": "object", "additionalProperties": false,
-      "required": ["connection_role", "catalog_visibility", "captured_at"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "connection_role",
+        "catalog_visibility",
+        "captured_at"
+      ],
       "properties": {
-        "connection_role": { "type": "string", "minLength": 1 },
-        "catalog_visibility": { "enum": ["complete", "incomplete", "pending_review"] },
-        "captured_at": { "type": "string", "format": "date-time" }
+        "connection_role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "catalog_visibility": {
+          "enum": [
+            "complete",
+            "incomplete",
+            "pending_review"
+          ]
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date-time"
+        }
       }
     },
     "capabilities": {
-      "type": "object", "additionalProperties": false,
-      "required": ["role_membership_options", "raw_acl_entries", "default_acl_entries", "effective_privileges", "object_ownership"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role_membership_options",
+        "raw_acl_entries",
+        "default_acl_entries",
+        "effective_privileges",
+        "object_ownership"
+      ],
       "properties": {
-        "role_membership_options": { "$ref": "#/$defs/capability" },
-        "raw_acl_entries": { "$ref": "#/$defs/capability" },
-        "default_acl_entries": { "$ref": "#/$defs/capability" },
-        "effective_privileges": { "$ref": "#/$defs/capability" },
-        "object_ownership": { "$ref": "#/$defs/capability" }
+        "role_membership_options": {
+          "$ref": "#/$defs/capability"
+        },
+        "raw_acl_entries": {
+          "$ref": "#/$defs/capability"
+        },
+        "default_acl_entries": {
+          "$ref": "#/$defs/capability"
+        },
+        "effective_privileges": {
+          "$ref": "#/$defs/capability"
+        },
+        "object_ownership": {
+          "$ref": "#/$defs/capability"
+        }
       }
     },
-    "role_memberships": { "type": "array", "items": { "$ref": "#/$defs/membership" } },
-    "object_owners": { "type": "array", "items": { "$ref": "#/$defs/owner" } },
-    "acl_entries": { "type": "array", "items": { "$ref": "#/$defs/acl" } },
-    "default_acl_entries": { "type": "array", "items": { "$ref": "#/$defs/defaultAcl" } },
-    "effective_privileges": { "type": "array", "items": { "$ref": "#/$defs/effective" } }
+    "role_memberships": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/membership"
+      }
+    },
+    "object_owners": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/owner"
+      }
+    },
+    "acl_entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/acl"
+      }
+    },
+    "default_acl_entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/defaultAcl"
+      }
+    },
+    "effective_privileges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/effective"
+      }
+    }
   },
   "$defs": {
-    "nonEmpty": { "type": "string", "minLength": 1 },
+    "nonEmpty": {
+      "type": "string",
+      "minLength": 1
+    },
     "capability": {
-      "type": "object", "additionalProperties": false,
-      "required": ["status", "reason"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason"
+      ],
       "properties": {
-        "status": { "enum": ["complete", "unsupported", "incomplete"] },
-        "reason": { "type": "string" }
+        "status": {
+          "enum": [
+            "complete",
+            "unsupported",
+            "incomplete"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
       }
     },
     "membership": {
-      "type": "object", "additionalProperties": false,
-      "required": ["granted_role", "member_role", "grantor", "admin_option", "inherit_option", "set_option"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "granted_role",
+        "member_role",
+        "grantor",
+        "admin_option",
+        "inherit_option",
+        "set_option"
+      ],
       "properties": {
-        "granted_role": { "$ref": "#/$defs/nonEmpty" },
-        "member_role": { "$ref": "#/$defs/nonEmpty" },
-        "grantor": { "$ref": "#/$defs/nonEmpty" },
-        "admin_option": { "type": "boolean" },
-        "inherit_option": { "type": "boolean" },
-        "set_option": { "type": "boolean" }
+        "granted_role": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "member_role": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "grantor": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "admin_option": {
+          "type": "boolean"
+        },
+        "inherit_option": {
+          "type": "boolean"
+        },
+        "set_option": {
+          "type": "boolean"
+        }
       }
     },
     "owner": {
-      "type": "object", "additionalProperties": false,
-      "required": ["object_type", "schema_name", "object_name", "identity_arguments", "owner_role", "in_approved_scope"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object_type",
+        "schema_name",
+        "object_name",
+        "identity_arguments",
+        "owner_role",
+        "in_approved_scope"
+      ],
       "properties": {
-        "object_type": { "$ref": "#/$defs/nonEmpty" },
-        "schema_name": { "type": ["string", "null"] },
-        "object_name": { "$ref": "#/$defs/nonEmpty" },
-        "identity_arguments": { "type": "string" },
-        "owner_role": { "$ref": "#/$defs/nonEmpty" },
-        "in_approved_scope": { "type": "boolean" }
+        "object_type": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "schema_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "object_name": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "identity_arguments": {
+          "type": "string"
+        },
+        "owner_role": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "in_approved_scope": {
+          "type": "boolean"
+        }
       }
     },
     "acl": {
-      "type": "object", "additionalProperties": false,
-      "required": ["object_type", "object_identity", "privilege", "grantee", "grantor", "is_grantable", "source_acl", "column_name"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object_type",
+        "object_identity",
+        "privilege",
+        "grantee",
+        "grantor",
+        "is_grantable",
+        "source_acl",
+        "column_name"
+      ],
       "properties": {
-        "object_type": { "$ref": "#/$defs/nonEmpty" },
-        "object_identity": { "$ref": "#/$defs/nonEmpty" },
-        "privilege": { "$ref": "#/$defs/nonEmpty" },
-        "grantee": { "$ref": "#/$defs/nonEmpty" },
-        "grantor": { "$ref": "#/$defs/nonEmpty" },
-        "is_grantable": { "type": "boolean" },
-        "source_acl": { "enum": ["object_acl", "default_acl"] },
-        "column_name": { "type": ["string", "null"] }
+        "object_type": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "object_identity": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "privilege": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "grantee": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "grantor": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "is_grantable": {
+          "type": "boolean"
+        },
+        "source_acl": {
+          "enum": [
+            "object_acl",
+            "default_acl"
+          ]
+        },
+        "column_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "defaultAcl": {
-      "type": "object", "additionalProperties": false,
-      "required": ["creating_role", "schema_name", "object_type", "grantee", "privilege", "grantor", "is_grantable", "global_scope"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "creating_role",
+        "schema_name",
+        "object_type",
+        "grantee",
+        "privilege",
+        "grantor",
+        "is_grantable",
+        "global_scope"
+      ],
       "properties": {
-        "creating_role": { "$ref": "#/$defs/nonEmpty" },
-        "schema_name": { "type": ["string", "null"] },
-        "object_type": { "$ref": "#/$defs/nonEmpty" },
-        "grantee": { "$ref": "#/$defs/nonEmpty" },
-        "privilege": { "$ref": "#/$defs/nonEmpty" },
-        "grantor": { "$ref": "#/$defs/nonEmpty" },
-        "is_grantable": { "type": "boolean" },
-        "global_scope": { "type": "boolean" }
+        "creating_role": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "schema_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "object_type": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "grantee": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "privilege": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "grantor": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "is_grantable": {
+          "type": "boolean"
+        },
+        "global_scope": {
+          "type": "boolean"
+        }
       }
     },
     "effective": {
-      "type": "object", "additionalProperties": false,
-      "required": ["principal_role", "object_type", "object_identity", "column_name", "privilege", "is_granted", "evaluation_method", "coverage_status"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principal_role",
+        "object_type",
+        "object_identity",
+        "column_name",
+        "privilege",
+        "is_granted",
+        "evaluation_method",
+        "coverage_status"
+      ],
       "properties": {
-        "principal_role": { "$ref": "#/$defs/nonEmpty" },
-        "object_type": { "$ref": "#/$defs/nonEmpty" },
-        "object_identity": { "$ref": "#/$defs/nonEmpty" },
-        "column_name": { "type": ["string", "null"] },
-        "privilege": { "$ref": "#/$defs/nonEmpty" },
-        "is_granted": { "type": "boolean" },
-        "evaluation_method": { "$ref": "#/$defs/nonEmpty" },
-        "coverage_status": { "enum": ["complete", "incomplete", "unsupported"] }
+        "principal_role": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "object_type": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "object_identity": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "column_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "privilege": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "is_granted": {
+          "type": "boolean"
+        },
+        "evaluation_method": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "coverage_status": {
+          "enum": [
+            "complete",
+            "incomplete",
+            "unsupported"
+          ]
+        }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "approved"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "capture": {
+            "properties": {
+              "catalog_visibility": {
+                "const": "complete"
+              }
+            }
+          },
+          "capabilities": {
+            "properties": {
+              "role_membership_options": {
+                "properties": {
+                  "status": {
+                    "const": "complete"
+                  }
+                }
+              },
+              "raw_acl_entries": {
+                "properties": {
+                  "status": {
+                    "const": "complete"
+                  }
+                }
+              },
+              "default_acl_entries": {
+                "properties": {
+                  "status": {
+                    "const": "complete"
+                  }
+                }
+              },
+              "effective_privileges": {
+                "properties": {
+                  "status": {
+                    "const": "complete"
+                  }
+                }
+              },
+              "object_ownership": {
+                "properties": {
+                  "status": {
+                    "const": "complete"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
