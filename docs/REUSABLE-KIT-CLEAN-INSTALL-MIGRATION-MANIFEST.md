@@ -171,3 +171,37 @@ A fresh customer-like Supabase project must pass all of the following before any
 **Not install-ready.** This manifest defines the implementation order and the remaining gates. The SQL drafts still end in ROLLBACK or are otherwise marked proposal-only. No SQL has been run against production, no migration has been deployed, no live frontend has been changed by this work, and no merge to `main` is authorized by this document.
 
 Next safe task: produce a line-by-line policy/grant/function dependency matrix and resolve the private-schema/default-ACL questions before converting any draft into numbered migration files.
+
+
+---
+
+## 7. Binding migration-order and supersession addendum — 2026-12-30
+
+This addendum supersedes any earlier sequence or policy/grant assumptions in this manifest that conflict with the latest authorization dependency graph, RPC-body gap register, and approved product decisions.
+
+### Authoritative dependency order
+
+The following is a planning order, not permission to generate or execute migrations before the gates pass:
+
+1. **Preflight and environment proof:** record hosted Supabase/PostgreSQL version, actual migration `session_user` and `current_user`, schema ownership, role memberships/options, object-creation identity, exposed schemas, global and schema default ACLs. Prove the dedicated trusted-role approach in a disposable hosted project with the matching migration path.
+2. **Schema and constraints:** create the clean tenant schema, indexes and explicit constraints. Enforce `selling_price > 0`; align stock/threshold integer semantics and numeric precision with UI/RPC contracts; settle same-tenant product references; exclude backup/restore and platform billing/provisioning objects.
+3. **Role and ACL foundation:** only after feasibility proof, create/configure the dedicated `NOLOGIN`, non-table-owner, `NOBYPASSRLS` trusted role and narrowly grant required membership/ownership capabilities. Do not use `supabase_admin`, broad role escalation, BYPASSRLS or tenant-table ownership. Configure defaults for the actual object creator and prove future-object sentinel ACLs.
+4. **Private authorization root:** create the membership helper with explicit owner, fixed empty search_path and fully qualified references. Establish the non-recursive `business_members` root policy for the trusted role first; that root policy must not invoke the helper. Prove no policy/helper cycle before adding dependent policies.
+5. **Tenant RLS:** enable RLS and install only the final Kit policy set. Add narrowly scoped trusted-role policies for each required operation. Do not copy production policies wholesale; permissive policies OR together. Add browser policies only where a direct browser grant and shipped UI operation both require them.
+6. **Trusted implementations:** create private transaction implementations with explicit ownership and narrow dependencies. Confirm `auth.uid()` survives the gateway-to-implementation call chain, and each function validates the current membership, role, tenant IDs and business invariants.
+7. **Public gateways and onboarding:** create public SECURITY DEFINER gateways owned explicitly by the proven trusted role; grant EXECUTE only to authenticated for the intended public API. Internal implementations remain unavailable to anon/PUBLIC/authenticated direct invocation. Treat onboarding bootstrap as a separately tested path.
+8. **Function and schema ACL closure:** revoke unintended PUBLIC/anon EXECUTE by exact signature; grant only the necessary gateway and helper access. Verify private schema is not PostgREST-exposed. Check both schema USAGE and function EXECUTE requirements rather than granting broadly.
+9. **Triggers and Auth integration:** install timestamp triggers and the Auth profile trigger as a separately reviewed security path. Decide and prove trigger function ownership, SECURITY DEFINER/INVOKER mode, profile insert rights and signup failure semantics. Trigger invocation must be tested separately from direct RPC execution.
+10. **Frontend integration:** remove restore UI/calls; add checkout payment method `other`; replace direct archive UPDATE with `archive_product`; integrate multi-shop onboarding with stable distinct request keys; implement checkout idempotency before release.
+11. **Verification and evidence:** run fresh install, exact no-op rerun, later versioned migration, privilege sentinels, role matrix, policy-cycle tests, cross-tenant tests, failure injection, concurrency, trigger/signup, archive-vs-checkout race, and full frontend API reconciliation. Record evidence and unresolved exceptions.
+
+### Non-negotiable sequencing rules
+
+- Ordering alone does not cure RLS recursion; the root membership policy must be structurally non-recursive.
+- A SECURITY DEFINER function owned by a NOBYPASSRLS non-table-owner role remains subject to RLS. Its exact writes need explicit policies.
+- Never assign a SECURITY DEFINER owner implicitly to the migration executor.
+- Never use `CREATE TABLE IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, or fixed-name policy drops to silently accept unknown drift. Fresh install must fail on conflicting pre-existing objects; upgrades must be versioned and assert expected prior state.
+- Explicitly revoke old column-level UPDATE ACLs where needed before granting the approved contact columns.
+- Checkout request idempotency, tenant-consistent product references, numeric/stock semantics, and actual trusted-role hosted feasibility are release blockers until resolved and tested.
+
+**Status remains NOT INSTALL-READY.** This document remains a manifest/design artifact; no SQL has been run and no production resource, merge, deployment or customer publication is authorized.
