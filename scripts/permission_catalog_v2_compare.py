@@ -29,7 +29,7 @@ SECTIONS = {
     ),
     "acl_entries": (
         "object_type", "object_identity", "privilege", "grantee", "grantor",
-        "is_grantable", "source_acl", "column_name",
+        "source_acl", "column_name",
     ),
     "default_acl_entries": (
         "creating_role", "schema_name", "object_type", "grantee", "privilege",
