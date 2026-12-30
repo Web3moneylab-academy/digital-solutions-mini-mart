@@ -57,6 +57,10 @@ Earlier worker SQL used auth.role() to identify the service role. Supabase now d
 
 For new server components, evaluate Supabase's publishable/secret API key model. Keep secret keys server-side only. Existing legacy keys may continue to work during a controlled migration; do not disable them until all dependent components are verified.
 
+### Revised ledger and worker proposals
+
+Use `docs/sql/BACKUP-JOB-LEDGER-REVISED-PROPOSAL.sql` together with `docs/sql/BACKUP-WORKER-PROTOCOL-REVISED-PROPOSAL.sql`. Both are untested proposals and must be validated together in a disposable project. The earlier ledger and worker SQL files are marked superseded.
+
 ### Revised worker SQL security baseline
 
 The consolidated proposal at `docs/sql/BACKUP-WORKER-PROTOCOL-REVISED-PROPOSAL.sql` removes in-function `auth.role()` checks. Its functions use `SECURITY INVOKER`, with `EXECUTE` revoked from `PUBLIC`, `anon`, and `authenticated`, and granted only to `service_role`. This is a privilege boundary, not proof that the worker implementation is safe by itself.
