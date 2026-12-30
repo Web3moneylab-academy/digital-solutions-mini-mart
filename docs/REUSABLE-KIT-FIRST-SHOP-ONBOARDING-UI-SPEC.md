@@ -135,3 +135,16 @@ No production database changes, production app deployment, branch merge or custo
 The RPC call must include p_request_key (UUID). The browser generates the key once per logical attempt using a cryptographically secure UUID generator and retains it for all retries while the outcome is uncertain. It must reuse the same key only with the same normalized payload. If the user changes shop details, the client must first resolve the prior attempt; it must not silently switch to a new key while the earlier result is unknown. The database returns the original business ID for same-user/same-key/same-payload retries and rejects payload mismatch. See docs/REUSABLE-KIT-ONBOARDING-IDEMPOTENCY-DESIGN.md.
 
 Do not implement persistent browser storage of personal shop details or request keys without a separate privacy/storage review. A page reload with an unknown outcome should first re-fetch memberships and provide a safe resolution path rather than blindly generating a new key.
+
+
+## Frontend implementation checkpoint — 2026-12-30
+
+The customer-hosted branch now contains a guarded onboarding view:
+- A successful membership query returning zero valid memberships shows the onboarding view while preserving the authenticated session.
+- A membership-query error shows a recoverable access-check message and a Refresh access action; it is not treated as an empty membership result.
+- The view includes shop name, optional phone/address, NGN and Africa/Lagos defaults, refresh and sign-out controls.
+- The Create shop control remains disabled by the explicit `ENABLE_FIRST_SHOP_CREATION=false` feature flag.
+- No onboarding RPC is called and no browser INSERT to tenant bootstrap tables was added.
+- Existing members continue through the verified membership list, existing multi-shop picker and existing dashboard initialization.
+
+This is UI groundwork only. The RPC, request-key ledger, migration, grants and disposable-project security tests remain unimplemented/unverified. The feature flag must remain false until the full release gate in this document passes. Do not infer that the form can create a shop, and do not merge or deploy this branch.
