@@ -94,3 +94,6 @@ Payment-provider integration is deliberately not selected yet. No live payment p
 - Cloud Premium: proposed ₦20,000/month.
 
 These are working hypotheses only. Confirm costs, included usage, support scope and market willingness to pay before publishing prices.
+
+
+The security baseline design and proposed least-privilege grant matrix are documented in `docs/REUSABLE-KIT-SECURITY-BASELINE-DESIGN.md` and `docs/sql/REUSABLE-KIT-PRIVILEGE-BASELINE-DRAFT.sql`. These are design/proposal artifacts only. The production audit confirmed dangerous inherited `TRUNCATE`/`REFERENCES`/`TRIGGER` privileges and broad authenticated table grants; the Kit must use an atomic first-owner creation RPC, exact per-table grants, hardened RLS and explicit function ACLs. No production resources were changed. Disposable-project validation remains mandatory.
