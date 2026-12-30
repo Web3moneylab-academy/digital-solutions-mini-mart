@@ -169,3 +169,46 @@ No default ACL or private-schema question should be marked resolved without a fr
 ## 9. Status
 
 **Not install-ready.** This matrix is a review artifact. It does not authorize running SQL, changing production grants, creating migrations, deploying code or merging to `main`. All verification listed above remains pending in a disposable Supabase project.
+
+
+---
+
+## 10. Binding supersession addendum — 2026-12-30
+
+This section supersedes conflicting statements in Sections 2, 3, 4, 5 and 7 above. Read it together with:
+- `REUSABLE-KIT-TRUSTED-FUNCTION-AUTHORIZATION-MODEL.md`
+- `REUSABLE-KIT-AUTHORIZATION-DEPENDENCY-GRAPH-RECONCILIATION.md`
+- `REUSABLE-KIT-FUNCTION-TRIGGER-FK-POLICY-ADJACENCY.md`
+- `REUSABLE-KIT-RPC-BODY-AUTHORIZATION-GAP-REGISTER.md`
+
+### Binding decisions
+
+1. **Product archive:** no browser UPDATE privilege or policy on `products`, including `is_active`. Archive only through the owner/manager-authorized `archive_product` public gateway. The operation must be tenant-scoped, idempotent and audited.
+2. **Public gateways:** public business RPC gateways are the intended SECURITY DEFINER boundary, owned by the dedicated `NOLOGIN`, non-table-owner, `NOBYPASSRLS` trusted role, but only if hosted disposable-project feasibility proves that role model works. This supersedes the earlier SECURITY INVOKER wrapper rows. Private implementations are not browser-callable.
+3. **Membership helper:** the helper's membership lookup must use a non-recursive root RLS path. The `business_members` root policy targeted to the trusted function-owner role must not call the helper. The helper must derive the actor from `auth.uid()`; no BYPASSRLS or tenant-table ownership workaround is permitted.
+4. **Trusted writes:** add only the specific trusted-role RLS policies required by the operation matrix. Every policy/function dependency must be acyclic and tested. SECURITY DEFINER does not bypass RLS for this proposed NOBYPASSRLS role.
+5. **Browser grants:** authenticated receives only the approved direct reads and expense insert needed by the actual v1 UI. No direct browser product writes, audit-log writes, stock-movement writes, settings writes, sale writes, or membership writes. Revoke column-level UPDATE grants explicitly as well as table-level grants where required; a table-level REVOKE alone is not proof that old column ACLs disappeared.
+6. **Dormant surfaces:** do not create dormant browser policies for settings, stock operations, profiles self-edit, or audit insertion unless an explicitly shipped feature requires them. No browser audit INSERT.
+7. **Onboarding:** `create_business_with_owner` is a trusted public gateway. Its owner must be assigned explicitly to the proven trusted role; never rely on whichever role happens to run CREATE FUNCTION. Its bootstrap path is a separately reviewed exception because membership does not yet exist.
+8. **Backup/restore and business deletion:** excluded from Kit v1, including their browser UI, grants, and callable RPCs.
+9. **Unresolved checkout retry protection:** checkout request idempotency remains a release blocker. Define a caller-scoped request key and durable transaction outcome before declaring the API complete; a timeout retry must not create a second sale.
+10. **Tenant integrity:** either enforce tenant-consistent product references with suitable composite constraints or prove every trusted RPC validates same-business product references. Do not assume a single-column product FK enforces tenant consistency.
+
+### Corrected minimum direct-browser grant baseline
+
+| Object | Authenticated browser access |
+|---|---|
+| `businesses` | SELECT; UPDATE only on explicitly approved contact columns |
+| `business_members` | SELECT limited by the non-recursive membership policy |
+| `products` | SELECT only |
+| `sales`, `sale_items` | SELECT only, tenant/role constrained |
+| `expenses` | SELECT and INSERT only, with actor and tenant checks |
+| `profiles`, `business_settings`, `stock_movements`, `audit_logs`, onboarding ledger | No direct browser table grants in v1 |
+
+No anon/PUBLIC application-table or application-RPC access; no browser TRUNCATE, REFERENCES, TRIGGER or unnecessary sequence privileges. Effective privileges, inherited grants, column ACLs and default ACLs must be tested, not inferred from explicit ACL text.
+
+### Current status
+
+The earlier decision questions in Section 7 are closed by the user's approvals for archive RPC, positive selling price, payment method `other`, multiple shops with distinct request keys, restore exclusion, dormant settings/stock UI permissions, and no self-service business deletion in v1. This does **not** resolve the technical proof gates: trusted-role feasibility, default ACLs, policy recursion, RLS write paths, checkout idempotency, FK tenant integrity and disposable-project tests remain open.
+
+**Status remains NOT INSTALL-READY.** This addendum is a binding design reconciliation, not executable SQL or authorization to modify production.
