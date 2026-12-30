@@ -63,10 +63,11 @@ const SUPABASE_URL=String(config.url||'').trim();
 const SUPABASE_PUBLISHABLE_KEY=String(config.publishableKey||'').trim();
 const configReady=/^https:\/\/.+\.supabase\.co$/.test(SUPABASE_URL)&&SUPABASE_PUBLISHABLE_KEY.length>20;
 if(!configReady){document.getElementById('loginMsg').innerHTML='<div class="error">This Mini-Mart kit is not configured yet. Copy config.example.js to config.js and enter your own Supabase project URL and publishable key.</div>';throw new Error('Customer Supabase configuration is missing or invalid.');}
+const ENABLE_FIRST_SHOP_CREATION=false;
 const isInviteLink = /(?:^|[&#?])type=invite(?:&|$)/i.test(location.hash + '&' + location.search);
 let activeBusinessId=null;
 const sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const $=id=>document.getElementById(id);let user=null,role=null,business=null,products=[],sales=[],expenses=[],members=[],cart={},editingId=null;
+const $=id=>document.getElementById(id);$('createFirstShop').disabled=!ENABLE_FIRST_SHOP_CREATION;let user=null,role=null,business=null,products=[],sales=[],expenses=[],members=[],cart={},editingId=null;
 const money=n=>'₦'+Number(n||0).toLocaleString('en-NG',{maximumFractionDigits:2});
 const localDay=d=>{const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
 const today=()=>localDay(new Date());const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
