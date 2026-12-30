@@ -51,6 +51,16 @@ REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE
   public.audit_logs
 FROM PUBLIC, authenticated;
 
+-- Read-only ownership/default-ACL inspection on the current project found:
+--   - all ten audited application tables are owned by postgres;
+--   - checkout_sale, void_sale, save_product, and restore_business_backup
+--     are owned by postgres;
+--   - public default ACL entries exist for both postgres and supabase_admin.
+-- The supabase_admin defaults include broad table and sequence grants to
+-- anon/authenticated/service_role, and function EXECUTE to anon/authenticated/
+-- service_role. The postgres table defaults include DML-adjacent elevated
+-- privileges (TRUNCATE, REFERENCES, TRIGGER) for anon/authenticated/service_role.
+--
 -- SECTION B — future tables created by supabase_admin
 -- Default privileges are creator-specific. These statements only affect
 -- future objects created by this role in public, not existing objects.
@@ -60,16 +70,22 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
   REVOKE ALL PRIVILEGES ON TABLES FROM PUBLIC, anon, authenticated;
 
 -- New tables should receive explicit grants only after their RLS policies
--- and required browser operations have been reviewed.
+-- and required browser operations have been reviewed. Sequence defaults must
+-- also be tightened because generated IDs may rely on sequence privileges.
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+  REVOKE ALL PRIVILEGES ON SEQUENCES FROM anon, authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
 
--- SECTION C — future tables created by postgres
+-- SECTION C — future objects created by postgres
 -- The audit observed default TRUNCATE/REFERENCES/TRIGGER grants for browser
 -- roles from this creator. Remove only those elevated defaults here.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLES FROM PUBLIC, anon, authenticated;
 
+-- The current postgres sequence default ACL grants only to postgres, so no
+-- sequence revocation is included for that creator at this time.
+--
 -- SECTION D — explicit grants after review
 -- Do not add blanket GRANT statements here. For each new table:
 --   1. enable RLS;
