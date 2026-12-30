@@ -84,6 +84,24 @@ Acceptance testing must verify effective function ACLs, table privileges for `se
 | TEN-11 | Tenant A attempts to download Tenant B object | Denied; no signed URL issued |
 | TEN-12 | Tenant A attempts to restore Tenant B backup into Tenant A | Denied with no partial writes |
 
+
+## 4A. Owner request and download authorization contract
+
+Use `docs/OWNER-BACKUP-REQUEST-DOWNLOAD-AUTHORIZATION.md` as the security design baseline. These checks are release-blocking:
+
+- [ ] Owner request validates the current user session with Supabase Auth; decoded/unverified JWT claims are never trusted.
+- [ ] Server derives caller identity from verified Auth and verifies current owner membership for the selected business.
+- [ ] Business ID in request is only a selector; cross-tenant request is denied.
+- [ ] Client cannot set requester, role, status, trigger type, claim token, generation, path, manifest, checksum, retention or entitlement.
+- [ ] Server enforces active subscription entitlement, manual quota and rate limits.
+- [ ] Idempotency is scoped to verified user + business; request keys are not authorization.
+- [ ] Download accepts a job ID only, derives tenant and exact object path from the trusted job row, and checks current owner membership.
+- [ ] Only succeeded, retained jobs with complete metadata can be downloaded.
+- [ ] Signed URL is short-lived, exact-object scoped, never persisted or logged, and not issued for guessed/cross-tenant IDs.
+- [ ] Direct browser Storage list/read access is denied for backup objects.
+- [ ] Signed URL expiry and post-revocation residual access window are tested.
+- [ ] API responses/logs do not disclose service credentials, claim tokens, raw paths, signed URLs beyond the intended response, SQL errors or backup contents.
+
 ## 5. Backup job ledger lifecycle
 
 | ID | Scenario | Expected result |
