@@ -36,14 +36,16 @@ revoke all privileges on table
 from public, anon, authenticated;
 
 -- Current page: membership discovery embeds businesses; shop details update.
-grant select, update on public.businesses to authenticated;
+grant select on public.businesses to authenticated;
+grant update (phone, address) on public.businesses to authenticated;
 
 -- Current page: discover memberships and display staff list; no staff writes yet.
 grant select on public.business_members to authenticated;
 
 -- Current page: load products and directly archive by UPDATE.
 -- Create/edit remain behind save_product RPC.
-grant select, update on public.products to authenticated;
+grant select on public.products to authenticated;
+grant update (is_active) on public.products to authenticated;
 
 -- Current page: load completed/voided sales and nested receipt lines only.
 grant select on public.sales, public.sale_items to authenticated;
