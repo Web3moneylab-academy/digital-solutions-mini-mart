@@ -124,3 +124,45 @@ Use the test matrix in `REUSABLE-KIT-BUSINESS-RPC-SOURCE-RECONSTRUCTION-REVIEW.m
 ## 10. Release gate
 
 This spec does not authorize SQL execution. Before writing versioned SQL migrations, reconcile the complete schema and triggers, RLS policies, effective grants, function ownership/default ACLs, and onboarding implementation. Then draft the migration files, perform static review, and execute only in a disposable customer-like Supabase project. No production migration, merge or deployment is authorized by this document.
+
+
+---
+
+## 11. Binding security and API-contract reconciliation — 2026-12-30
+
+This section supersedes conflicting assumptions in earlier sections and must be read with the trusted-function authorization model, dependency-graph reconciliation, adjacency map and RPC-body authorization gap register.
+
+### Gateway and implementation ownership
+
+- Each public business RPC is a SECURITY DEFINER gateway owned explicitly by the dedicated trusted role, provided that exact role model passes hosted disposable-project feasibility tests.
+- The trusted role must be NOLOGIN, not own tenant tables, and have NOBYPASSRLS. No BYPASSRLS or supabase_admin workaround is acceptable.
+- Private implementation functions are callable only through the intended trusted call path; browser roles must not receive direct EXECUTE.
+- The membership helper uses auth.uid() and a structurally non-recursive root policy on business_members. The root policy must not call the helper.
+- Every trusted-role write must have a specific RLS policy; no assumed RLS bypass. Every function must have explicit owner, empty search_path, qualified object references and a documented EXECUTE ACL.
+- The actual call chain must prove that auth.uid() remains the authenticated caller at each layer.
+
+### Checkout request idempotency — release blocker
+
+The current checkout API contract is incomplete until it accepts a caller-scoped request/idempotency key and persists the outcome atomically with the sale.
+
+Required behavior:
+1. The key is scoped to the authenticated actor and business; it is never treated as proof of authorization.
+2. A unique constraint prevents two committed checkout operations for the same actor/business/key.
+3. Same key + same normalized payload returns the original committed result without creating another sale, stock movement or audit event.
+4. Same key + different payload is rejected as a conflict.
+5. Concurrent same-key requests serialize safely and resolve to one logical sale.
+6. The idempotency record and sale transaction commit or roll back together; failed attempts must not leave a false completed record.
+7. A retry after a client timeout must not duplicate a sale even if the original response was lost.
+8. Retention/cleanup must not reopen a duplicate-sale window; no cleanup policy is assumed until specified.
+
+Do not freeze the public function signature or frontend contract until request-key behavior, normalized payload definition, response replay shape and storage retention are specified.
+
+### Additional acceptance requirements
+
+- Test archive_product racing with checkout: once archive commits, no new checkout may sell that product; if checkout obtains the product lock first, archive must serialize and produce a deterministic outcome.
+- Test same-tenant product references for sale_items and stock_movements, either through composite constraints or explicit trusted-function checks.
+- Test Auth signup trigger independently from browser RPC ACLs, including profile insert authorization and failure/rollback behavior.
+- Test onboarding gateway ownership and bootstrap writes under the final NOBYPASSRLS policies.
+- No backup/restore function, browser UI, grants or storage resources belong in Kit v1.
+
+**Status: design only; not SQL-ready and not install-ready.**
