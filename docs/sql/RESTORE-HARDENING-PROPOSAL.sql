@@ -132,21 +132,28 @@ begin
   for v_sale in
     select value from jsonb_array_elements(p_backup->'sales')
   loop
-    if jsonb_typeof(v_sale->'sale_items') = 'array' and exists (
-      select 1
-        from jsonb_array_elements(v_sale->'sale_items') as si(value)
-       where jsonb_typeof(si.value) is distinct from 'object'
-          or (
-            nullif(si.value->>'product_id', '') is not null
-            and not exists (
-              select 1
-                from public.products p
-               where p.id = (si.value->>'product_id')::uuid
-                 and p.business_id = p_business_id
-            )
-          )
-    ) then
-      raise exception 'A sale item references a product that is not in this business.';
+    if jsonb_typeof(v_sale->'sale_items') = 'array' then
+      if exists (
+        select 1
+          from jsonb_array_elements(v_sale->'sale_items') as si(value)
+         where jsonb_typeof(si.value) is distinct from 'object'
+      ) then
+        raise exception 'Backup contains an invalid sale item.';
+      end if;
+
+      if exists (
+        select 1
+          from jsonb_array_elements(v_sale->'sale_items') as si(value)
+         where nullif(si.value->>'product_id', '') is not null
+           and not exists (
+             select 1
+               from public.products p
+              where p.id = (si.value->>'product_id')::uuid
+                and p.business_id = p_business_id
+           )
+      ) then
+        raise exception 'A sale item references a product that is not in this business.';
+      end if;
     end if;
   end loop;
 
@@ -173,7 +180,8 @@ begin
     )
     on conflict do nothing;
 
-    get diagnostics v_sales = row_count;
+    get diagnostics v_added = row_count;
+    v_sales := v_sales + v_added;
 
     if jsonb_typeof(v_sale->'sale_items') = 'array' then
       insert into public.sale_items (
