@@ -181,3 +181,28 @@ Still blocked:
 5. All other previously recorded product/security release blockers remain open.
 
 **No persistent ACL changes were made. No SQL was executed. No production resource was changed. No merge, deployment, release, or customer installation is authorized.**
+
+
+## 10. Disposable dedicated-function-owner feasibility test — 2026-12-30
+
+The user separately approved a narrowly scoped transaction test on `MiniMart-Disposable-Validation` (PostgreSQL 17.12). The test used only a disposable schema, a two-row tenant-labelled probe table, two harmless functions, and the proposed dedicated role. It did not touch application objects.
+
+**Passed checks:**
+
+- Created `mini_mart_function_owner` with `NOLOGIN`, `NOINHERIT`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOREPLICATION`, and `NOBYPASSRLS`.
+- Granted membership to `postgres` with `ADMIN FALSE`, `INHERIT FALSE`, and `SET TRUE`; the recorded `pg_auth_members` options matched.
+- `postgres` successfully executed `SET ROLE mini_mart_function_owner`.
+- `postgres` successfully transferred ownership of a harmless function to the dedicated role.
+- A function created while `SET ROLE mini_mart_function_owner` was active was owned by that role.
+- The dedicated role was not the probe table owner and did not have `BYPASSRLS`. Its direct SELECT saw only the row allowed by its RLS policy.
+- The role's global function default ACL successfully revoked EXECUTE from PUBLIC. A SECURITY DEFINER probe function owned by the dedicated role had no default PUBLIC EXECUTE; `anon` and `service_role` had no effective EXECUTE.
+- An explicit EXECUTE grant to `authenticated`, issued while acting as the function owner, allowed an authenticated-role invocation. The function returned only the RLS-permitted row (one row), confirming RLS remained active for this non-owner, non-BYPASSRLS definer.
+- A prior attempt to issue the explicit grant outside `SET ROLE` did not complete the test; its transaction rolled back. The corrected test performed the grant as the dedicated function owner and passed.
+
+**Rollback verification:** the final transaction rolled back. Follow-up read-only checks confirmed the role, probe schema, probe table, probe functions, and dedicated-role default ACL entries were all absent. No persistent ACL or role change remained.
+
+**Conclusion:** On this disposable PostgreSQL 17.12 project, the proposed restricted function-owner role is technically feasible for the tested minimal path, including role membership options, SET ROLE, function ownership, creator-specific PUBLIC EXECUTE defaults, and RLS enforcement. This materially supports the preferred architecture, but it is not yet a production-ready implementation.
+
+**Limits still requiring design and tests:** this did not validate the full Mini-Mart RLS policy graph, membership-helper recursion, auth.uid() propagation, onboarding/checkout functions, Auth triggers, Supabase CLI migration invocation end-to-end, customer projects with different role configuration, or any `supabase_admin` creator path. The dedicated role's actual grants and ownership manifest must be derived from the reviewed function dependency graph; do not grant broad table or schema access. A separate approved test is required before any further database experiment.
+
+No persistent database changes, application migrations, production changes, merge, deployment, release, or customer installation were made or authorized.
