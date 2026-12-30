@@ -194,7 +194,7 @@ A release candidate must pass in a disposable Supabase project with at least two
 
 ## 13. Release decision
 
-**Not ready for customer installation or sale as a self-service database package.** The product branch is a design and implementation workspace. This specification does not certify the current app or production database. Do not apply proposed migrations to the live project. The next technical prerequisite is a complete schema/function/policy export and disposable-project validation; only then should executable clean-install migrations be authored.
+**Not ready for customer installation or sale as a self-service database package.** The product branch is a design and implementation workspace. This specification does not certify the current app or production database. Do not apply proposed migrations to the live project. The next technical prerequisite is a complete column/index/grant/function dependency review and disposable-project validation; only then should executable clean-install migrations be authored.
 
 
 ## 14. Read-only schema reconstruction snapshot (2026-12-30)
@@ -290,11 +290,13 @@ The live project also contains `private.mini_mart_backup_archives` and `private.
 
 ### 14.7 Remaining extraction gaps
 
+The exact FK definitions/delete actions, primary/unique/check constraints, RLS policy expressions and application/Auth trigger definitions have now been captured in [`REUSABLE-KIT-CATALOG-DETAILS.md`](REUSABLE-KIT-CATALOG-DETAILS.md) (read-only catalog evidence, not migration SQL). The Auth trigger was confirmed as `on_auth_user_created` on `auth.users` AFTER INSERT, invoking `public.handle_new_user()`.
+
+
 The following still need a precise export/review before executable migration files are authored:
 
-- Full constraint definitions and delete/update actions for every FK, including all actor/product references.
-- Exact policy SQL and grants as migration-ready statements, including PUBLIC/anon inherited grants and default ACLs for the clean-project creator roles.
-- Full trigger catalog including the Auth schema trigger and any event triggers that Supabase manages.
+- Migration-ready GRANT/REVOKE statements, including PUBLIC/anon inherited grants and default ACLs for clean-project creator roles.
+- Full event-trigger inventory and confirmation of which triggers are Supabase-managed infrastructure versus application-owned.
 - Function bodies and grants for each required function, with decisions on which production behaviors should be retained or redesigned.
 - Storage policy/object inventory for the customer-hosted backup design.
 - Reconciliation of database columns with all frontend read/write paths and report queries.
