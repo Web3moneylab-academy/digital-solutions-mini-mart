@@ -95,3 +95,16 @@ For the reusable kit, the migration should:
 5. Re-check effective privileges with `has_table_privilege`, inspect function EXECUTE grants, and run positive and negative RLS tests as separate test users.
 
 The exact SQL must be tested against a disposable customer-like Supabase project first. Because the current live app is functional and some operations depend on RPCs, do not apply the proposed baseline to production without a reviewed dependency map, rollback plan, and explicit approval.
+
+
+## Object ownership and sequence-default follow-up
+
+A further read-only catalog check confirmed that all ten audited public application tables are owned by `postgres`. The inspected core public RPCs — `checkout_sale`, `void_sale`, `save_product`, and `restore_business_backup` — are also owned by `postgres`.
+
+The public-schema default ACL catalog contains entries for both `postgres` and `supabase_admin`:
+- `postgres` table defaults include `TRUNCATE`, `REFERENCES`, and `TRIGGER` for anon, authenticated and service_role; its sequence and function defaults in the catalog grant only to postgres.
+- `supabase_admin` table defaults include broad table privileges for anon, authenticated and service_role; sequence defaults grant sequence privileges to those roles; function defaults grant EXECUTE to anon, authenticated and service_role.
+
+This confirms that the proposed customer baseline must account for both creators and include sequence defaults. It does **not** prove that the current deployment process always creates objects under either role. Before applying default-privilege changes, verify the actual migration executor role and its membership/authority to alter each creator's defaults. PostgreSQL default privileges are creator-specific; changing one creator's defaults does not change objects created by another.
+
+The proposed SQL file at `docs/sql/PRIVILEGE-REMEDIATION-PROPOSAL.sql` was updated to include the sequence-default review and these observed ownership facts. It remains a proposal only. No live database privileges, ACLs, schema objects, or data were modified.
