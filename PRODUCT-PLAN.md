@@ -97,3 +97,5 @@ These are working hypotheses only. Confirm costs, included usage, support scope 
 
 
 The security baseline design and proposed least-privilege grant matrix are documented in `docs/REUSABLE-KIT-SECURITY-BASELINE-DESIGN.md` and `docs/sql/REUSABLE-KIT-PRIVILEGE-BASELINE-DRAFT.sql`. These are design/proposal artifacts only. The production audit confirmed dangerous inherited `TRUNCATE`/`REFERENCES`/`TRIGGER` privileges and broad authenticated table grants; the Kit must use an atomic first-owner creation RPC, exact per-table grants, hardened RLS and explicit function ACLs. No production resources were changed. Disposable-project validation remains mandatory.
+
+The current frontend's actual reads, writes and RPC calls are mapped to a narrower browser grant matrix in `docs/REUSABLE-KIT-FRONTEND-PERMISSION-MAP.md`. The security design and privilege draft have been refined to that observed usage; they remain unexecuted proposals pending full-repository review and disposable-project tests.
