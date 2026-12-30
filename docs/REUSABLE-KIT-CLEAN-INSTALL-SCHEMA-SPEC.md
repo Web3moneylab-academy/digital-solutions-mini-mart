@@ -195,3 +195,108 @@ A release candidate must pass in a disposable Supabase project with at least two
 ## 13. Release decision
 
 **Not ready for customer installation or sale as a self-service database package.** The product branch is a design and implementation workspace. This specification does not certify the current app or production database. Do not apply proposed migrations to the live project. The next technical prerequisite is a complete schema/function/policy export and disposable-project validation; only then should executable clean-install migrations be authored.
+
+
+## 14. Read-only schema reconstruction snapshot (2026-12-30)
+
+A live catalog inspection was performed against the connected Mini-Mart Supabase project. This section records structural metadata only; it does not reproduce customer records. The Supabase catalogue and generated TypeScript types agree on the core public table/column inventory. All ten public application tables currently report RLS enabled.
+
+### 14.1 Confirmed public table columns
+
+Types below use PostgreSQL names. Unless stated otherwise, UUID primary keys use `gen_random_uuid()`; timestamps are `timestamptz` with `now()`; required fields are NOT NULL.
+
+| Table | Confirmed columns |
+|---|---|
+| `profiles` | `id uuid` (Auth user PK/FK), `full_name text NULL`, `created_at`, `updated_at` |
+| `businesses` | `id uuid`, `name text`, `currency_code text DEFAULT 'NGN'`, `currency_symbol text DEFAULT '₦'`, `timezone text DEFAULT 'Africa/Lagos'`, `created_by uuid` (Auth FK), `created_at`, `updated_at`, `phone text NULL`, `address text NULL` |
+| `business_members` | `id uuid`, `business_id uuid`, `user_id uuid` (Auth FK), `role text` CHECK owner/manager/cashier, `created_at`, `display_name text NULL`; UNIQUE `(business_id,user_id)` |
+| `business_settings` | `id uuid`, `business_id uuid` UNIQUE, `low_stock_default numeric DEFAULT 5` CHECK nonnegative, `receipt_footer text NULL`, `whatsapp_number text NULL`, `created_at`, `updated_at` |
+| `products` | `id uuid`, `business_id uuid`, `sku text NULL`, `barcode text NULL`, `name text`, `category text NULL`, `unit text DEFAULT 'piece'`, `cost_price numeric DEFAULT 0`, `selling_price numeric DEFAULT 0`, `stock_qty numeric DEFAULT 0`, `low_stock_threshold numeric DEFAULT 5`, `is_active boolean DEFAULT true`, `created_at`, `updated_at`; numeric price/stock/threshold checks are nonnegative |
+| `sales` | `id uuid`, `business_id uuid`, `receipt_number text NULL`, `cashier_id uuid` (Auth FK), `subtotal numeric DEFAULT 0`, `discount numeric DEFAULT 0`, `total numeric DEFAULT 0`, `payment_method text` CHECK cash/pos/transfer/other, `amount_paid numeric DEFAULT 0`, `change_due numeric DEFAULT 0`, `status text DEFAULT 'completed'` CHECK completed/voided, `notes text NULL`, `sold_at`, `voided_at timestamptz NULL`, `voided_by uuid NULL` (Auth FK), `void_reason text NULL`, `created_at` |
+| `sale_items` | `id uuid`, `business_id uuid`, `sale_id uuid`, `product_id uuid NULL`, `product_name text`, `quantity numeric`, `unit_price numeric`, `unit_cost numeric DEFAULT 0`, `line_total numeric`, `created_at`; quantity positive, prices/cost/line total nonnegative |
+| `expenses` | `id uuid`, `business_id uuid`, `category text`, `description text`, `amount numeric` CHECK positive, `payment_method text DEFAULT 'cash'` CHECK cash/pos/transfer/other, `recorded_by uuid` (Auth FK), `incurred_at`, `created_at` |
+| `stock_movements` | `id uuid`, `business_id uuid`, `product_id uuid NULL`, `movement_type text` CHECK opening/purchase/sale/sale_void/adjustment/return, `quantity_change numeric`, `reference_id uuid NULL`, `note text NULL`, `created_by uuid NULL`, `created_at` |
+| `audit_logs` | `id uuid`, `business_id uuid`, `actor_id uuid NULL` (Auth FK), `action text`, `entity_type text`, `entity_id uuid NULL`, `details jsonb DEFAULT '{}'`, `created_at` |
+
+### 14.2 Confirmed relationship and index highlights
+
+- `business_members.business_id`, `business_settings.business_id`, and all operational `business_id` columns reference `businesses.id`; business-owned rows generally cascade on business deletion.
+- `business_members.user_id`, `businesses.created_by`, `sales.cashier_id`, `sales.voided_by`, `expenses.recorded_by`, and `audit_logs.actor_id` reference `auth.users.id`. Membership deletion cascades with Auth user deletion; historical sales/expense actor references do not require active membership.
+- `sale_items(sale_id,business_id)` references the composite `sales(id,business_id)`, preventing a line item from attaching to a sale in another business.
+- `sale_items.product_id` and `stock_movements.product_id` reference `products.id`. The existing product FK is not composite with business_id; restore and trusted write functions must validate tenant ownership explicitly.
+- `business_settings.business_id` is unique (one settings row per business).
+- `business_members(business_id,user_id)` is unique.
+- Products have tenant-scoped unique indexes on `(business_id,sku)` and `(business_id,barcode)`; PostgreSQL permits multiple NULL values.
+- Sales have tenant-scoped unique `(business_id,receipt_number)` plus unique `(id,business_id)` to support the composite sale-item FK.
+- Query indexes include products by business/active state; sales by business/sold time; sale items by sale/business; expenses by business/incurred time; stock movements by business/created time; audit logs by business/created time.
+
+### 14.3 Confirmed RLS policy behavior
+
+The catalog returned policies only for the authenticated role. Policy intent by table:
+
+- `profiles`: user reads and updates own profile.
+- `businesses`: creator can insert; current members read; owner/manager update.
+- `business_members`: owner bootstrap or owner add; owner update/delete; self or managers read.
+- `business_settings`: members read; owner/manager insert/update; owner delete.
+- `products`: members read; owner/manager insert/update/delete.
+- `sales`: owner/manager read all tenant sales; cashier reads own sales.
+- `sale_items`: owner/manager read tenant line items; cashier reads line items only for their own sales.
+- `expenses`: members create with their own recorder ID; owner/manager read and update; owner deletes; cashier reads only their own recorded expenses.
+- `stock_movements`: members read; owner/manager insert.
+- `audit_logs`: members create with actor ID equal to auth.uid; owner/manager read.
+
+This is a record of current policy expressions, not a claim that the policies are sufficient. In particular, broad table-level grants can bypass the intended RLS protection for operations such as TRUNCATE; the separate least-privilege baseline remains mandatory.
+
+### 14.4 Confirmed database functions and triggers
+
+| Schema | Function | Current observed behavior / security mode |
+|---|---|---|
+| `private` | `has_business_role(uuid,text[])` | SECURITY DEFINER; checks current Auth user membership and allowed role |
+| `private` | `can_bootstrap_owner(uuid)` | SECURITY DEFINER; checks business creator matches auth.uid |
+| `private` | `checkout_sale(uuid,jsonb,text,numeric)` | SECURITY DEFINER; transactional sale, stock, movement and audit writes; owner/manager/cashier |
+| `private` | `save_product(...)` | SECURITY DEFINER; owner/manager product and stock writes |
+| `private` | `void_sale(uuid,uuid,text)` | SECURITY DEFINER; owner/manager sale void and stock restoration |
+| `public` | `checkout_sale(...)` | SECURITY INVOKER wrapper around private checkout |
+| `public` | `save_product(...)` | SECURITY INVOKER wrapper around private product save |
+| `public` | `void_sale(...)` | SECURITY INVOKER wrapper around private sale void |
+| `public` | `restore_business_backup(uuid,jsonb)` | SECURITY DEFINER; owner-only restore; current body has known hardening gaps documented separately |
+| `public` | `handle_new_user()` | SECURITY DEFINER Auth trigger function; creates profile row |
+| `public` | `set_updated_at()` | SECURITY INVOKER timestamp trigger function |
+
+All listed application functions were observed with an empty search_path except Supabase's internal event-trigger helper. Application SECURITY DEFINER functions are owned by postgres. The inspected callable application functions have EXECUTE for authenticated; the production-only scheduled backup function is postgres-only. Exact ACLs must be regenerated and revalidated for a clean customer install.
+
+Four `set_updated_at` triggers are attached to `business_settings`, `businesses`, `products` and `profiles`. The Auth user trigger calls `handle_new_user()`; its exact trigger catalog entry should be carried into the final migration after separate Auth-trigger verification.
+
+### 14.5 Migration history found in Supabase
+
+The connected database reports these migration versions/names:
+
+- `20261228231800 minimart_core_schema_rls`
+- `20261228231815 harden_rls_helpers_and_owner_bootstrap`
+- `20261229023507 add_business_contact_details`
+- `20261229222221 restrict_cashier_history_and_owner_reporting`
+- `20261230000005 add_secure_owner_backup_restore`
+- `20261230002007 schedule_mini_mart_daily_backup`
+- `20261230002122 create_private_mini_mart_backup_storage`
+- `20261230004053 enable_pg_net_for_mini_mart_cloud_backup`
+- `20261230004055 schedule_mini_mart_independent_cloud_backup`
+- `20261230004111 grant_backup_reader_access_to_service_role`
+
+The migration ledger gives names and versions, not the original SQL bodies. The source files must still be recovered or the clean-kit migrations must be reconstructed and reviewed. The last five migrations contain production backup/hosting concerns and must not be copied into the customer-hosted baseline unchanged.
+
+### 14.6 Production-only private objects explicitly excluded
+
+The live project also contains `private.mini_mart_backup_archives` and `private.create_mini_mart_daily_backup()`. The function embeds the production business UUID and writes to that private archive table. Neither belongs in the reusable clean-install core. The separate Cloud Storage backup Edge Function, cron schedule, Vault secret, private bucket and `pg_net` setup are production-specific and excluded.
+
+### 14.7 Remaining extraction gaps
+
+The following still need a precise export/review before executable migration files are authored:
+
+- Full constraint definitions and delete/update actions for every FK, including all actor/product references.
+- Exact policy SQL and grants as migration-ready statements, including PUBLIC/anon inherited grants and default ACLs for the clean-project creator roles.
+- Full trigger catalog including the Auth schema trigger and any event triggers that Supabase manages.
+- Function bodies and grants for each required function, with decisions on which production behaviors should be retained or redesigned.
+- Storage policy/object inventory for the customer-hosted backup design.
+- Reconciliation of database columns with all frontend read/write paths and report queries.
+
+No data rows, passwords, keys, Vault values or backup payloads were exported in this reconstruction.
