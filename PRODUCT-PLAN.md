@@ -52,6 +52,7 @@ This branch is a productization workspace. The live Mini-Mart app on `main` rema
 - Subscription/entitlement policy and atomic usage reservations are specified in `docs/SUBSCRIPTION-ENTITLEMENT-ARCHITECTURE.md`.
 - Admin console: DIGITAL SOLUTIONS support and subscription operations, with tightly restricted access. The role model, workflows, audit controls and acceptance gates are specified in `docs/SUPER-ADMIN-CONSOLE-ARCHITECTURE.md`. The proposed platform staff, audit, provisioning and approval tables, permission catalogue, RLS/grant baseline and acceptance tests are specified in `docs/PLATFORM-ADMIN-DATABASE-SCHEMA-BLUEPRINT.md`.
 - Cloud customer invitation, verified identity claim, atomic shop/owner provisioning, subscription handoff, first-login checklist, recovery paths and negative acceptance tests are specified in `docs/CUSTOMER-ONBOARDING-AND-PROVISIONING-WORKFLOW.md`. This workflow is Cloud-only; the customer-hosted Reusable Kit retains its separate first-owner setup.
+- Proposed versioned request/response contracts, caller authorization, idempotency, transaction boundaries, billing webhook boundary, safe error catalogue and API acceptance tests are specified in `docs/CLOUD-PROVISIONING-API-CONTRACTS.md`. These routes are design proposals only and are not deployed.
 
 Payment-provider integration is deliberately not selected yet. No live payment processing should be added until the provider, webhook verification, refunds, renewals and reconciliation are designed.
 
