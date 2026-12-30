@@ -100,7 +100,7 @@ Run these checks after a disposable install and after a second migration that cr
 5. New tables created by the documented migration role do not acquire dangerous browser grants by default.
 6. New functions do not acquire unintended PUBLIC or anon EXECUTE.
 7. New sequences do not acquire unnecessary browser privileges.
-8. The test reports object owners and effective ACLs, not only migration text.
+8. The test reports object owners and effective privileges, not only migration text.
 9. private is not exposed through PostgREST.
 10. Authenticated RLS queries can evaluate the role helper while direct browser calls to private implementation functions remain denied.
 11. Public wrappers are callable by authenticated users only and enforce their own tenant and role checks.
@@ -118,7 +118,21 @@ If the disposable project shows that the documented migration role cannot establ
 
 The second path is not considered complete until the acceptance checks prove that later migrations cannot accidentally expose new objects. Platform-managed objects with different owners require a separately documented and tested treatment.
 
-## 8. Release status
+## 8. Disposable probe addendum — 2026-12-30
+
+The controlled public-schema probe on `MiniMart-Disposable-Validation` confirmed the following for temporary objects created by `postgres`:
+
+- A new public table inherited broad privileges for anon, authenticated and service_role, including TRUNCATE.
+- A new public sequence inherited USAGE/SELECT/UPDATE for anon, authenticated and service_role.
+- A new public function inherited EXECUTE for PUBLIC, anon, authenticated and service_role.
+
+All probe objects and the isolated probe schema were dropped, and their absence was verified. No application migration or remediation SQL was run.
+
+This evidence corrects an earlier assumption in the companion privilege proposal that postgres-created sequences did not need browser-role default-ACL review. The proposal was revised to require inspection and treatment of global and schema-specific defaults separately. PostgreSQL schema-specific defaults are additive to global defaults; a schema-level REVOKE alone does not cancel a global default grant.
+
+The updated companion `docs/sql/PRIVILEGE-REMEDIATION-PROPOSAL.sql` is still a design document only. In particular, no procedure for changing `supabase_admin` defaults has been proven or authorized. Do not run a remediation test until the exact disposable-project test plan and scope are separately approved.
+
+## 9. Release status
 
 This record is a review gate, not a migration. No executable migration is authorized by it. The clean-install SQL sequence remains blocked until the role/owner behavior, private-helper execution model, frontend grants, and disposable-project tests are proven.
 
