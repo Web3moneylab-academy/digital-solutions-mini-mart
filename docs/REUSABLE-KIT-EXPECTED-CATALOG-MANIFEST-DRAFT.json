@@ -1,0 +1,24 @@
+{
+  "_description": "DRAFT TEMPLATE ONLY. Populate from an explicitly reviewed schema contract and a controlled disposable catalog snapshot. Do not change status to approved merely to make comparison pass.",
+  "status": "draft",
+  "format_version": 1,
+  "scope": {
+    "schemas": ["public", "private"],
+    "platform_schemas_excluded": true
+  },
+  "relations": [],
+  "columns": [],
+  "constraints": [],
+  "indexes": [],
+  "triggers": [],
+  "policies": [],
+  "functions": [],
+  "roles": [],
+  "_approval_requirements": [
+    "Resolve all open schema and business-rule decisions.",
+    "Review the complete expected object inventory, including intentional absences.",
+    "Obtain a fresh read-only catalog snapshot from an approved disposable validation project.",
+    "Extend the comparison contract to cover effective ACLs, column grants, role memberships and other required security metadata.",
+    "Record reviewer, approval date, source commit and snapshot provenance outside this template."
+  ]
+}
