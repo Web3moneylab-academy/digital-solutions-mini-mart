@@ -223,3 +223,10 @@ This proves the minimal role and RLS mechanics only. It does not prove the compl
 **Important scope caveat:** the probe granted USAGE and CREATE on its isolated schema before function ownership transfer. It did not test revoking CREATE after transfer. The final design requires no steady-state schema CREATE; a temporary grant/revoke sequence remains unproven and must be validated separately before executable migration authoring.
 
 No persistent changes, application migrations, production changes, merge, deployment, or customer installation occurred.
+
+
+## 12. No-CREATE steady-state proof — 2026-12-30
+
+A user-approved disposable transaction test confirmed that after the dedicated role creates a SECURITY DEFINER function and receives an explicit authenticated EXECUTE grant, schema CREATE can be revoked while USAGE is retained. The role was denied when attempting to create another function, but the existing function continued to execute successfully as authenticated.
+
+The transaction rolled back and all test objects and role-specific ACL rows were verified absent. This supports the proposed temporary migration-time CREATE / no-CREATE steady-state model for the isolated test case. Full application and production behavior remains untested.
