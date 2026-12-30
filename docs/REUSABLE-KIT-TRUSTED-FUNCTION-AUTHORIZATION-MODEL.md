@@ -204,3 +204,22 @@ This proposal does not yet prove:
 - The Auth profile trigger can insert into `profiles` without giving browser roles profile write access.
 
 **Release state: NOT INSTALL-READY.** This is an architecture proposal only. Next steps, after review, are to reconcile the exact function bodies against the matrix, produce a policy dependency graph and privilege matrix, then prepare a disposable-project test script. Do not write or execute installation SQL, touch production, merge to `main`, deploy, or publish the customer Kit until the user separately approves the design and the disposable-project proof plan.
+
+ 
+## 11. Dedicated-owner feasibility evidence — 2026-12-30
+
+A user-approved transaction-only test on MiniMart-Disposable-Validation (PostgreSQL 17.12) passed the minimum role mechanics:
+
+- mini_mart_function_owner was created with NOLOGIN, NOINHERIT, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION, and NOBYPASSRLS.
+- postgres received membership with ADMIN FALSE, INHERIT FALSE, SET TRUE; SET ROLE succeeded.
+- A harmless function's ownership was transferred to the role, and a function created while acting as the role was owned by it.
+- The role was not the RLS probe table owner and did not have BYPASSRLS. Direct SELECT and a SECURITY DEFINER function both saw only the single row allowed by the role-targeted RLS policy.
+- The role's own global default ACL revoked PUBLIC EXECUTE. The function had no default PUBLIC EXECUTE; anon and service_role were denied. An explicit authenticated grant, issued while acting as the function owner, enabled the narrow wrapper call.
+
+The transaction rolled back. Follow-up checks confirmed the role, schema, table, functions, and default ACL rows were absent.
+
+This proves the minimal role and RLS mechanics only. It does not prove the complete policy graph, auth.uid() preservation through a real PostgREST gateway, the membership helper's information boundary, onboarding/checkout behavior, Auth trigger behavior, or the final privilege manifest. The role's exact table/column grants must follow the dependency matrix and be tested before implementation.
+
+**Important scope caveat:** the probe granted USAGE and CREATE on its isolated schema before function ownership transfer. It did not test revoking CREATE after transfer. The final design requires no steady-state schema CREATE; a temporary grant/revoke sequence remains unproven and must be validated separately before executable migration authoring.
+
+No persistent changes, application migrations, production changes, merge, deployment, or customer installation occurred.
