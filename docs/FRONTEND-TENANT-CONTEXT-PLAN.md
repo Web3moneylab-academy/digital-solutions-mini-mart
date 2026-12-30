@@ -16,6 +16,10 @@ Status: first frontend foundation committed on `product-kit-foundation`; runtime
 - The selected shop is chosen from the user's membership query result, not from arbitrary user input.
 - The last selection is stored in browser local storage for convenience, then checked against the fresh membership list on each boot.
 - Switching shops updates the active role/business, clears the cart and edited product state, returns to Quick Sale, and reloads the shop data.
+- The Refresh control now reloads the authenticated user's memberships before refreshing shop data.
+- Sign-in, token refresh and user-update auth events trigger membership revalidation; sign-out clears in-memory shop context.
+- A user with no remaining shop memberships is returned to sign-in with an access message, and stale in-memory shop context is cleared.
+- Concurrent boot/revalidation calls share one in-flight boot operation to avoid duplicate membership loads.
 - Source-level verification confirmed the old production business UUID and `BUSINESS_ID` identifier are absent from `index.html` on this branch.
 - No production database or live `main` branch changes were made.
 
@@ -34,12 +38,11 @@ If there is exactly one membership, select it automatically. If there are multip
 ## Refactor sequence
 
 1. Add a customer deployment config file for the Supabase URL and publishable key. The publishable/anon key is intended for browser use; service-role keys are forbidden in this file.
-2. Extract the membership discovery and active-shop selection into small testable functions; add a safe no-membership screen/onboarding path.
-3. Ensure membership is revalidated on relevant auth/session changes, not only initial boot.
-4. Re-check all RPCs, especially checkout, save product, void sale and restore, with a caller-supplied business ID belonging to a different test tenant.
-5. Update backup export/import metadata to use the selected business, and ensure restore validates the business ID server-side.
-6. Add tests for users with zero, one and multiple memberships, including revoked membership and role changes.
-7. Run a full two-tenant acceptance test in a disposable environment before any release.
+2. Extract the membership discovery and active-shop selection into small testable functions; add a safe no-membership onboarding path.
+3. Re-check all RPCs, especially checkout, save product, void sale and restore, with a caller-supplied business ID belonging to a different test tenant.
+4. Update backup export/import metadata to use the selected business, and ensure restore validates the business ID server-side.
+5. Add tests for users with zero, one and multiple memberships, including revoked membership and role changes.
+6. Run a full two-tenant acceptance test in a disposable environment before any release.
 
 ## UI behavior
 
