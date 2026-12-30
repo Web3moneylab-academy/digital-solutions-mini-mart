@@ -174,3 +174,20 @@ The following remain blockers before executable migrations or customer distribut
 - No Supabase project was queried or modified during this task.
 - No production tables, grants, policies, functions, triggers, users, backups, cron jobs, or Edge Functions were changed.
 - No merge to `main`, deployment, or customer publication occurred.
+
+
+## 8. Dedicated function-owner disposable proof — 2026-12-30
+
+A separately approved, transaction-only test on `MiniMart-Disposable-Validation` (PostgreSQL 17.12) confirmed the minimal dedicated function-owner mechanics:
+
+- The normal `postgres` connection could create a restricted NOLOGIN / NOINHERIT / NOBYPASSRLS role without superuser or CREATEROLE capability being granted to that new role.
+- Membership could be granted to `postgres` with ADMIN FALSE, INHERIT FALSE, SET TRUE; `SET ROLE` succeeded.
+- The migration role could transfer a harmless function to the dedicated role, and functions created while acting as the dedicated role were owned by it.
+- The dedicated role was not the tenant probe table owner and did not have BYPASSRLS. Its direct query and its SECURITY DEFINER function both remained subject to RLS and saw only the permitted tenant row.
+- Its own global default ACL could revoke PUBLIC EXECUTE for its functions. An explicit grant to authenticated, made while acting as the function owner, enabled the test wrapper; anon and service_role remained denied.
+
+All test DDL and ACL changes were inside a transaction and rolled back. Read-only verification confirmed the role, probe schema, table, functions, and dedicated-role default ACL entries were absent afterward.
+
+This upgrades the dedicated role from merely plausible to technically feasible for the tested PostgreSQL 17.12 path. It does not validate the complete Mini-Mart policy graph, helper recursion, auth.uid() propagation, Auth triggers, the Supabase CLI migration lifecycle end-to-end, or customer projects with differing configuration. The proposed owner role remains a candidate design, not an executable migration decision. Its privileges must be narrowly derived from the reviewed function dependency graph. No supabase_admin path was tested.
+
+No persistent changes, application migrations, production changes, merge, deployment, release, or customer installation occurred.
