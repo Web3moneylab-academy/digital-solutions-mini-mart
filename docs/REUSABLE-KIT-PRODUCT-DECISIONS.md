@@ -1,6 +1,6 @@
 # Reusable Kit Product Decisions
 
-**Status:** Proposed defaults — awaiting product-owner approval  
+**Status:** Approved by product owner in ChatGPT on 2026-12-30  
 **Scope:** First customer-hosted DIGITAL SOLUTIONS Mini-Mart Kit release  
 **Branch:** `product-kit-foundation`  
 **Safety:** This document records product decisions only. It does not authorize or perform production database, application, payment, backup, or deployment changes.
@@ -29,7 +29,7 @@
 
 ## Approval gate
 
-The above are recommendations, not approved requirements yet. The product owner should approve or amend them before executable clean-install migrations are authored. Until then:
+The product owner approved all seven recommended decisions in ChatGPT on 2026-12-30. These decisions are now the baseline for clean-install migration preparation. Approval is limited to the product decisions below; it does not authorize production changes, deployment, merge, or execution of draft SQL. The following controls remain in force:
 
 - No SQL in this proposal is executable.
 - No production resources are to be changed.
