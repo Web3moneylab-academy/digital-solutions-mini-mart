@@ -1,0 +1,30 @@
+{
+  "format_version": 2,
+  "status": "draft",
+  "engine": {
+    "product": "PostgreSQL",
+    "server_version": "17.x - replace with observed value",
+    "server_version_num": 170000
+  },
+  "scope": {
+    "schemas": ["public", "private"],
+    "platform_schemas_excluded": true
+  },
+  "capture": {
+    "connection_role": "REPLACE_WITH_CAPTURE_ROLE",
+    "catalog_visibility": "pending_review",
+    "captured_at": "2000-01-01T00:00:00Z"
+  },
+  "capabilities": {
+    "role_membership_options": {"status": "incomplete", "reason": "Not collected"},
+    "raw_acl_entries": {"status": "incomplete", "reason": "Not collected"},
+    "default_acl_entries": {"status": "incomplete", "reason": "Not collected"},
+    "effective_privileges": {"status": "incomplete", "reason": "Not collected"},
+    "object_ownership": {"status": "incomplete", "reason": "Not collected"}
+  },
+  "role_memberships": [],
+  "object_owners": [],
+  "acl_entries": [],
+  "default_acl_entries": [],
+  "effective_privileges": []
+}
