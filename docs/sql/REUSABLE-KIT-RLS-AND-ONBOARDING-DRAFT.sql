@@ -70,6 +70,10 @@ alter table public.business_onboarding_requests enable row level security;
 revoke all on public.business_onboarding_requests from public, anon, authenticated;
 -- No browser policies or table grants: only the SECURITY DEFINER RPC accesses it.
 
+-- Fresh-install draft: explicitly remove the earlier six-argument prototype
+-- if this review script is tested against a database that already has it.
+drop function if exists public.create_business_with_owner(text, text, text, text, text, text);
+
 -- Atomic, retry-safe first-owner onboarding. The caller cannot nominate another
 -- creator, owner, business ID, role, or settings row. The request key is scoped
 -- to auth.uid(); it is not an authorization credential.
@@ -329,11 +333,11 @@ rollback;
     raise exception 'Select a valid time zone.';
   end if;
 
-  if p_phone is not null and (v_phone is null or char_length(v_phone) > 40) then
+  if v_phone is not null and char_length(v_phone) > 40 then
     raise exception 'Phone number is too long.';
   end if;
 
-  if p_address is not null and (v_address is null or char_length(v_address) > 300) then
+  if v_address is not null and char_length(v_address) > 300 then
     raise exception 'Shop address is too long.';
   end if;
 
