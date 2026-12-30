@@ -1,14 +1,23 @@
 # Frontend Tenant Context Refactor Plan
 
-Status: design plan only. No application code changed by this document.
+Status: first frontend foundation committed on `product-kit-foundation`; runtime acceptance tests remain outstanding.
 
 ## Current behavior found in `index.html`
 
 - Supabase URL and public publishable key are constants near the top of the module.
-- A fixed `BUSINESS_ID` constant is used throughout queries, RPC calls, backup creation and restore validation.
-- `boot()` queries `business_members` but filters by that fixed business ID and the authenticated user.
-- `loadAll()` uses the same constant for products, sales, expenses and staff.
+- The initial frontend used a fixed `BUSINESS_ID`; this was removed in commit `474c1a980aa4d75af7e5ead58d7ecfc7eace85f6`.
+- `boot()` now queries `business_members` by the authenticated user ID, derives the available shops from those memberships, and selects only from that returned list.
+- `loadAll()` and the app's write/RPC/backup flows now use `activeBusinessId` rather than a compiled-in shop ID.
 - Business settings, sale checkout, product operations, void-sale, backup and restore also depend on the fixed business context.
+
+## Implemented foundation
+
+- Added a shop selector to the authenticated header; it is shown only when the user has multiple memberships.
+- The selected shop is chosen from the user's membership query result, not from arbitrary user input.
+- The last selection is stored in browser local storage for convenience, then checked against the fresh membership list on each boot.
+- Switching shops updates the active role/business, clears the cart and edited product state, returns to Quick Sale, and reloads the shop data.
+- Source-level verification confirmed the old production business UUID and `BUSINESS_ID` identifier are absent from `index.html` on this branch.
+- No production database or live `main` branch changes were made.
 
 ## Target behavior
 
@@ -24,14 +33,13 @@ If there is exactly one membership, select it automatically. If there are multip
 
 ## Refactor sequence
 
-1. Introduce a customer deployment config file for the Supabase URL and publishable key. The publishable/anon key is intended for browser use; service-role keys are forbidden in this file.
-2. Add `loadMemberships()` after authentication. Query memberships by authenticated user ID only; rely on RLS for authorization.
-3. Add `selectActiveBusiness()` and keep the selected business ID only in runtime state. Any persisted selection must be checked against the latest membership list after every login/session refresh.
-4. Replace every `BUSINESS_ID` reference with a required `activeBusinessId` from that context.
-5. Ensure every database query continues to include the active business ID as a data filter, while recognizing that RLS and RPC authorization—not the filter—are the security boundary.
-6. Re-check all RPCs, especially checkout, save product, void sale and restore, with a caller-supplied business ID belonging to a different test tenant.
-7. Update backup export/import metadata to use the selected business, and ensure restore validates the business ID server-side.
-8. Add tests for users with zero, one and multiple memberships, including revoked membership and role changes.
+1. Add a customer deployment config file for the Supabase URL and publishable key. The publishable/anon key is intended for browser use; service-role keys are forbidden in this file.
+2. Extract the membership discovery and active-shop selection into small testable functions; add a safe no-membership screen/onboarding path.
+3. Ensure membership is revalidated on relevant auth/session changes, not only initial boot.
+4. Re-check all RPCs, especially checkout, save product, void sale and restore, with a caller-supplied business ID belonging to a different test tenant.
+5. Update backup export/import metadata to use the selected business, and ensure restore validates the business ID server-side.
+6. Add tests for users with zero, one and multiple memberships, including revoked membership and role changes.
+7. Run a full two-tenant acceptance test in a disposable environment before any release.
 
 ## UI behavior
 
