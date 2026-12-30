@@ -132,7 +132,27 @@ This evidence corrects an earlier assumption in the companion privilege proposal
 
 The updated companion `docs/sql/PRIVILEGE-REMEDIATION-PROPOSAL.sql` is still a design document only. In particular, no procedure for changing `supabase_admin` defaults has been proven or authorized. Do not run a remediation test until the exact disposable-project test plan and scope are separately approved.
 
-## 9. Release status
+## 9. Transactional postgres default-ACL test — 2026-12-30
+
+The user approved a narrowly scoped test of whether the disposable project's normal migration connection can establish safe defaults for its own future public objects.
+
+The test ran on `MiniMart-Disposable-Validation` (PostgreSQL 17.12). The connection reported:
+- `current_user = postgres`
+- `session_user = postgres`
+- `rolsuper = false`
+- not a member of `supabase_admin`
+
+Inside a single explicit transaction, the test changed only the `postgres` creator defaults needed for the probe, then created a temporary public table, sequence and function. The tested defaults revoked table and sequence privileges from `anon`, `authenticated` and `service_role`; function EXECUTE was revoked from `PUBLIC` globally and from those three roles in `public`.
+
+All tested effective privileges returned false: table SELECT/TRUNCATE for anon and authenticated, table TRUNCATE for service_role, sequence USAGE for all three, and function EXECUTE for PUBLIC, anon, authenticated and service_role. The transaction was rolled back. A separate verification confirmed all three sentinels were absent and the original `postgres` default ACL entries were unchanged.
+
+**Conclusion:** the normal `postgres` connection can execute the tested `ALTER DEFAULT PRIVILEGES` statements, and the resulting defaults govern newly created public objects. This was a transactional proof only; no persistent ACL changes were made.
+
+**Important scope warning:** revoking function EXECUTE from `PUBLIC` in `postgres` global defaults affects future `postgres`-created functions in every schema, not just `public`. A persistent design must inventory those schemas and explicitly restore only required execution grants for trusted callers. A schema-specific REVOKE cannot cancel the built-in global PUBLIC function EXECUTE default. Do not apply the global change blindly.
+
+The test did not change or attempt to change `supabase_admin` defaults. That path remains unproven and requires a separately authorized administrator procedure or a different documented migration/object-creation strategy.
+
+## 10. Release status
 
 This record is a review gate, not a migration. No executable migration is authorized by it. The clean-install SQL sequence remains blocked until the role/owner behavior, private-helper execution model, frontend grants, and disposable-project tests are proven.
 
