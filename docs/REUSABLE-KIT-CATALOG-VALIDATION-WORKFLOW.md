@@ -15,8 +15,8 @@ aid, not a complete security proof or migration runner.
 - `docs/REUSABLE-KIT-EXPECTED-CATALOG-MANIFEST-DRAFT.json`: deliberately
   unapproved starter template. Empty required sections are intentional.
 - `scripts/schema_catalog_compare.py`: fail-closed comparison command.
-- `tests/test_schema_catalog_compare.py`: synthetic unit tests for comparator
-  behaviour; no database is used.
+- `tests/test_schema_catalog_compare.py`: 13 synthetic unit tests; no database
+  or external service is used.
 
 ## Intended sequence
 
@@ -43,9 +43,13 @@ From the repository root:
 python3 -m unittest discover -s tests -p 'test_schema_catalog_compare.py' -v
 ```
 
-These tests exercise the comparator with synthetic objects. They do not prove
-that the SQL snapshot executes on the hosted engine or that a real installation
-matches the contract.
+The 13 tests cover matching approved manifests, draft rejection, missing and
+unexpected objects, definition mismatches, duplicate keys, missing sections,
+format/scope mismatches, missing key fields, malformed rows and malformed
+top-level inputs. They use synthetic fixtures only.
+
+These tests do not prove that the SQL snapshot executes on the hosted engine
+or that a real installation matches the contract.
 
 ## Comparison command
 
@@ -59,6 +63,9 @@ Exit codes:
 - `1`: comparison failed closed because of drift, missing expectations or
   incompatible metadata.
 - `2`: input/usage error.
+
+Malformed JSON documents and non-object top-level JSON values are treated as
+input errors. Malformed rows fail the comparison rather than crashing it.
 
 ## Known coverage gaps
 
