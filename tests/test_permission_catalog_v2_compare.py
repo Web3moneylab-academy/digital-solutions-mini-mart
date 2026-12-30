@@ -123,6 +123,18 @@ class PermissionCatalogV2ComparatorTests(unittest.TestCase):
         self.assertTrue(any("missing from snapshot" in e for e in errors))
         self.assertTrue(any("unexpected permission/object" in e for e in errors))
 
+    def test_default_acl_grant_option_difference_fails(self):
+        expected, actual = pair()
+        row = {
+            "creating_role": "postgres", "schema_name": None, "object_type": "function",
+            "grantee": "PUBLIC", "privilege": "EXECUTE", "grantor": "postgres",
+            "is_grantable": False, "global_scope": True
+        }
+        expected["default_acl_entries"] = [row]
+        actual["default_acl_entries"] = [dict(row, is_grantable=True)]
+        errors = compare(expected, actual, SCHEMA)
+        self.assertTrue(any("definition/permission mismatch" in e for e in errors))
+
     def test_column_level_grant_is_distinct(self):
         expected, actual = pair()
         row = {
