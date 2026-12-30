@@ -82,3 +82,25 @@ Use a disposable isolated Supabase project with two test users and two businesse
 ## Release gates
 
 This design is not a release approval. Implementation must wait until the exact schema, trigger, RLS and grants have been reviewed from a clean customer-like environment. Then create a repeatable migration, add automated negative tests, and review the diff before any deployment.
+
+
+## Findings from the read-only production schema inspection
+
+The production schema was inspected to inform this design; no database writes were made.
+
+- `businesses` has: `id` (generated UUID), `name`, `currency_code`, `currency_symbol`, `timezone`, `created_by`, timestamps, optional `phone` and `address`.
+- `business_members` has: generated `id`, `business_id`, `user_id`, `role` constrained to owner/manager/cashier, `created_at`, optional `display_name`.
+- `profiles` is keyed to `auth.users.id`; the existing `handle_new_user()` trigger inserts a profile and derives its display name from user metadata. This is profile presentation data only and must never become an authorization source.
+- Existing RLS includes a self-created business policy requiring `created_by = auth.uid()`, and an owner-bootstrap membership policy requiring the new membership's `user_id = auth.uid()`, `role = 'owner'`, and `private.can_bootstrap_owner(business_id)`.
+- `private.can_bootstrap_owner(uuid)` is currently a SECURITY DEFINER SQL function with an empty search path. It returns true when the business exists and its `created_by` equals `auth.uid()`.
+- The existing Auth trigger `on_auth_user_created` calls `public.handle_new_user()`, also SECURITY DEFINER with an empty search path.
+
+### Consequences for implementation
+
+The current RLS model appears to support a direct, atomic business-plus-owner-membership insert for a signed-in user, subject to the exact grants and all policies. Therefore, do not automatically introduce another SECURITY DEFINER onboarding endpoint. Prefer a narrowly scoped SECURITY INVOKER RPC (or direct RLS-protected inserts if the final client flow can keep them atomic) and preserve RLS as the authorization boundary. If a privileged function is proven necessary, isolate it in a non-exposed schema, pin its search path, derive identity from `auth.uid()`, and explicitly revoke default PUBLIC/anon execution before granting only the intended role.
+
+Before final SQL is written, inspect the complete table grants, all constraints/indexes, the remaining policies, and the exact definition/grants of `private.has_business_role`. Verify whether a transaction-safe RPC can insert both rows with the current RLS policies. Also verify whether business creation automatically needs a matching `business_settings` row.
+
+### Supabase Data API exposure note
+
+Supabase's 2026 changelog states that new public-schema tables are no longer automatically exposed to the Data API by default on new projects, and the change is enforced across projects from 30 October 2026. The installer must explicitly verify Data API exposure and grants for every table the browser needs; do not assume that a public-schema table is automatically reachable. RLS and SQL grants remain separate controls.
