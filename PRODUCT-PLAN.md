@@ -58,7 +58,7 @@ This branch is a productization workspace. The live Mini-Mart app on `main` rema
 
 Payment-provider integration is deliberately not selected yet. No live payment processing should be added until the provider, webhook verification, refunds, renewals and reconciliation are designed.
 
-- The customer-hosted Reusable Kit's clean-install database scope, confirmed object inventory, migration dependency order, least-privilege/RLS requirements, RPC and backup boundaries, proposed repository layout and release gates are specified in `docs/REUSABLE-KIT-CLEAN-INSTALL-SCHEMA-SPEC.md`. This is a design specification only; exact schema extraction and disposable-project tests are still required before executable migrations or customer release.
+- The customer-hosted Reusable Kit's clean-install database scope, confirmed object inventory, migration dependency order, least-privilege/RLS requirements, RPC and backup boundaries, proposed repository layout and release gates are specified in `docs/REUSABLE-KIT-CLEAN-INSTALL-SCHEMA-SPEC.md`. Exact production catalog evidence for constraints, RLS policies and triggers is recorded in `docs/REUSABLE-KIT-CATALOG-DETAILS.md`; column/index and RPC review is in `docs/REUSABLE-KIT-FUNCTION-AND-SCHEMA-REVIEW.md`. A core table/constraint/index SQL draft is in `docs/sql/REUSABLE-KIT-CORE-SCHEMA-DRAFT.sql`. These are reconstruction artifacts only: the SQL draft has not been executed, and exact grants, helper/RPC redesign, frontend reconciliation and disposable-project tests remain release gates.
 
 ## Delivery sequence
 
