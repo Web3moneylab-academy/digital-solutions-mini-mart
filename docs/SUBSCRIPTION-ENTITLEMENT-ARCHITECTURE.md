@@ -159,6 +159,29 @@ Do not duplicate subscription logic independently in every Edge Function. The ba
 - Monitor actual bytes per business and total platform storage.
 - Avoid pricing plans until real backup size distributions and storage/egress costs are measured.
 
+## 6A. Atomic usage reservation ledger
+
+Counting backup-job rows at request time is not sufficient to enforce a quota safely under concurrent requests. Use a dedicated period-usage ledger or equivalent transactional counter.
+
+Suggested table: `subscription_usage_periods`:
+- `id` UUID primary key.
+- `subscription_id` foreign key.
+- `entitlement_key` controlled metric key (for example `backup.manual_requests`).
+- `period_start`, `period_end` timestamps copied from the authoritative subscription billing period.
+- `used_count` non-negative integer.
+- `updated_at`.
+- Unique key on (`subscription_id`, `entitlement_key`, `period_start`).
+
+A trusted server-side transaction/RPC must:
+1. Lock or atomically upsert the period counter.
+2. Confirm the subscription is still eligible and the period has not ended.
+3. Check the plan limit against the current counter.
+4. Create the backup job and increment the counter in the same transaction.
+5. Record the request idempotency identity so a retry returns the original job without incrementing again.
+6. Roll back both job and usage reservation if either operation fails.
+
+Do not expose direct browser writes to usage counters. Reconcile counters against accepted job requests periodically and alert on drift. Define a safe correction procedure with an audit event; do not silently reset counters.
+
 ## 7. Payment provider boundary
 
 Provider selection is not made yet.
