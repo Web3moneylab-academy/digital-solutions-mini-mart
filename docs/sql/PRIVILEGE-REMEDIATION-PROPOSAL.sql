@@ -1,127 +1,142 @@
 -- DIGITAL SOLUTIONS Mini-Mart
--- PROPOSED privilege hardening only — NOT APPLIED.
--- Target branch: product-kit-foundation
--- Target schema: public
+-- PRIVILEGE HARDENING DESIGN — REVIEW REQUIRED; NOT AN EXECUTABLE MIGRATION.
+-- Branch: product-kit-foundation
 --
--- IMPORTANT:
--- 1. This is a review template, not a production-ready migration.
--- 2. Do not run against the live Mini-Mart project.
--- 3. Test in a disposable customer-like Supabase project first.
--- 4. Confirm object ownership and default-privilege creators before execution.
--- 5. Review all browser-called RPCs and generated Supabase objects before changing
---    function/default privileges.
+-- Status: revised after disposable-project public-schema ACL probes.
+-- Production impact: none. No SQL from this document has been run.
 --
--- Finding addressed:
--- PostgreSQL TRUNCATE is not governed by RLS. The current audit found effective
--- TRUNCATE privilege on the ten application tables for anon and authenticated.
---
--- Existing application tables audited:
--- profiles, businesses, business_members, business_settings, products, sales,
--- sale_items, expenses, stock_movements, audit_logs.
---
--- SECTION A — existing application tables
--- Revoke from PUBLIC as well as anon: effective privileges may be inherited
--- through PUBLIC, and revoking only from anon would not remove those grants.
--- RLS remains the row-level authorization layer for authenticated users.
-REVOKE ALL PRIVILEGES ON TABLE
-  public.profiles,
-  public.businesses,
-  public.business_members,
-  public.business_settings,
-  public.products,
-  public.sales,
-  public.sale_items,
-  public.expenses,
-  public.stock_movements,
-  public.audit_logs
-FROM PUBLIC, anon;
+-- CRITICAL: This file is a design record, not a runbook. Do not paste it into
+-- production SQL Editor. Any executable migration must be generated only after
+-- the creator/owner/default-ACL plan below is proven on the disposable project.
 
--- Preserve the CRUD privileges currently used by the browser application,
--- while removing privileges that bypass/undermine the intended RLS boundary.
-REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE
-  public.profiles,
-  public.businesses,
-  public.business_members,
-  public.business_settings,
-  public.products,
-  public.sales,
-  public.sale_items,
-  public.expenses,
-  public.stock_movements,
-  public.audit_logs
-FROM PUBLIC, authenticated;
-
--- Read-only ownership/default-ACL inspection on the current project found:
---   - all ten audited application tables are owned by postgres;
---   - checkout_sale, void_sale, save_product, and restore_business_backup
---     are owned by postgres;
---   - public default ACL entries exist for both postgres and supabase_admin.
--- The supabase_admin defaults include broad table and sequence grants to
--- anon/authenticated/service_role, and function EXECUTE to anon/authenticated/
--- service_role. The postgres table defaults include DML-adjacent elevated
--- privileges (TRUNCATE, REFERENCES, TRIGGER) for anon/authenticated/service_role.
+-- 1. OBSERVED EVIDENCE (PostgreSQL 17.12, disposable Supabase project)
 --
--- SECTION B — future tables created by supabase_admin (ADMINISTRATOR ONLY)
--- Default privileges are creator-specific. These statements only affect
--- future objects created by this role in public, not existing objects.
--- Read-only role inspection found the current migration session is postgres,
--- postgres is NOT a member of supabase_admin, and postgres is not a superuser.
--- Therefore this section is expected to fail when run by the normal postgres
--- migration role. Do not include it in an ordinary migration transaction.
--- It requires a separately authorized administrator procedure executed with
--- sufficient authority, or an approved change to role membership. Do not grant
--- role membership merely to make this draft run; review the security impact.
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE ALL PRIVILEGES ON TABLES FROM PUBLIC, anon, authenticated;
-
--- New tables should receive explicit grants only after their RLS policies
--- and required browser operations have been reviewed. Sequence defaults must
--- also be tightened because generated IDs may rely on sequence privileges.
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE ALL PRIVILEGES ON SEQUENCES FROM anon, authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
-
--- SECTION C — future objects created by postgres (NORMAL MIGRATION ROLE)
--- The audit observed default TRUNCATE/REFERENCES/TRIGGER grants for browser
--- roles from this creator. Remove only those elevated defaults here.
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLES FROM PUBLIC, anon, authenticated;
-
--- The current postgres sequence default ACL grants only to postgres, so no
--- sequence revocation is included for that creator at this time.
+-- Newly created objects in public, owned by postgres, received:
+--   TABLE: anon, authenticated and service_role had broad table privileges,
+--          including TRUNCATE; anon also had INSERT in the probe.
+--   SEQUENCE: anon, authenticated and service_role had USAGE/SELECT/UPDATE.
+--   FUNCTION: PUBLIC, anon, authenticated and service_role had EXECUTE.
 --
--- SECTION D — explicit grants after review
--- Do not add blanket GRANT statements here. For each new table:
---   1. enable RLS;
---   2. create and test least-privilege policies;
---   3. grant only the table operations actually needed by authenticated users;
---   4. grant EXECUTE only on intentionally browser-callable RPCs;
---   5. keep maintenance/backup functions inaccessible to anon/authenticated.
+-- The temporary objects and probe schema were dropped; cleanup was verified.
+-- This is evidence about the tested project and creator, not a universal
+-- assumption about every Supabase project or platform-managed object.
 --
--- SECTION E — required verification (run in a disposable test project)
--- Check each application table:
---   SELECT
---     has_table_privilege('anon', 'public.products', 'SELECT') AS anon_select,
---     has_table_privilege('anon', 'public.products', 'TRUNCATE') AS anon_truncate,
---     has_table_privilege('authenticated', 'public.products', 'TRUNCATE') AS auth_truncate,
---     has_table_privilege('authenticated', 'public.products', 'SELECT') AS auth_select;
+-- 2. DESIGN REQUIREMENTS
 --
--- Expected:
---   anon_* = false
---   auth_truncate = false
---   auth_select = true where the UI needs reads (RLS still filters rows).
+-- A. Existing application tables
+--   - Remove all effective table privileges from anon and PUBLIC.
+--   - Remove TRUNCATE, REFERENCES and TRIGGER from authenticated.
+--   - Re-grant authenticated only the approved table/column operations from
+--     docs/REUSABLE-KIT-MIGRATION-ROLE-AND-ACL-DECISION.md.
+--   - Do not grant direct DELETE on tenant data in Kit v1.
+--   - Do not treat RLS as protection against TRUNCATE; it is not.
 --
--- Repeat for all ten tables and inspect function EXECUTE privileges, sequence
--- privileges, schema USAGE, and effective privileges inherited through role
--- membership. Then run positive and negative RLS tests:
---   - authenticated owner can perform intended owner operations;
---   - cashier can perform only intended cashier operations;
---   - one tenant cannot read or mutate another tenant's rows;
---   - anonymous users cannot access application tables or RPCs;
---   - revoked members lose access;
---   - backup/restore and checkout/void RPCs still work for authorized roles.
+-- B. Future objects created by each migration/object-creating role
+--   - Inventory BOTH global and public-schema default ACLs for each actual
+--     creator. PostgreSQL schema-specific default ACLs are additive to global
+--     defaults; a per-schema REVOKE does not cancel a privilege granted by a
+--     global default ACL.
+--   - For each creator, remove unsafe global defaults and any unsafe
+--     public-schema defaults for TABLES, SEQUENCES and FUNCTIONS, then add
+--     narrowly scoped schema defaults only where explicitly justified.
+--   - Table defaults: no browser-role grants by default; explicitly grant
+--     required operations after RLS policies are reviewed.
+--   - Sequence defaults: no anon/authenticated privileges unless a proven
+--     browser operation requires them. Current Kit design uses UUIDs and has
+--     not established such a requirement.
+--   - Function defaults: remove default EXECUTE from PUBLIC, anon and
+--     authenticated. Explicitly grant EXECUTE only to authenticated for
+--     reviewed public RPC wrappers. Trigger/internal functions remain
+--     inaccessible to browser roles.
+--   - Do not revoke platform/service_role privileges globally or across
+--     Supabase-managed schemas. Audit service_role separately and preserve
+--     required server/platform behavior. Never expose its key in a browser.
 --
--- Rollback planning:
--- Record the exact pre-change grants/default ACLs first. Rollback must restore
--- only those recorded grants; do not use broad GRANT ALL as a shortcut.
+-- C. Creator authority
+--   - Defaults are creator-specific. postgres defaults and supabase_admin
+--     defaults must be handled independently.
+--   - The observed migration session is postgres, not superuser and not a
+--     member of supabase_admin. Do not grant membership or elevate postgres
+--     merely to alter supabase_admin defaults.
+--   - The supabase_admin default-ACL change requires a separately approved,
+--     authorized administrator procedure, or a different documented
+--     migration/object-creation strategy. If that authority is unavailable,
+--     this remains a release blocker; do not silently skip it.
+--   - Do not assume every platform-managed object is created by either role.
+--     Record actual owners and ACLs after installation.
+--
+-- 3. REQUIRED PRE-CHANGE INVENTORY (READ-ONLY)
+--
+-- For each intended creator (at minimum postgres and supabase_admin), capture:
+--   - current_user, session_user, superuser status and role memberships;
+--   - pg_default_acl rows, including whether each entry is global or schema
+--     scoped, its object type, grantee and privilege;
+--   - ownership and ACLs of existing app tables, sequences and functions;
+--   - effective privileges for PUBLIC (where testable), anon, authenticated,
+--     service_role and any dedicated trusted role;
+--   - schema USAGE and PostgREST exposed-schema configuration.
+--
+-- Do not infer effective privileges from GRANT text or ACL strings alone.
+-- Verify with has_table_privilege, has_sequence_privilege,
+-- has_function_privilege, has_schema_privilege and role-membership checks.
+--
+-- 4. REQUIRED DISPOSABLE-PROJECT VALIDATION
+--
+-- First prove that the intended migration connection can safely change its
+-- OWN defaults without elevation. Separately prove the authorized procedure
+-- for each other creator. Use temporary sentinel objects in public and verify:
+--   - anon and authenticated do not inherit table CRUD/TRUNCATE/REFERENCES/
+--     TRIGGER on new tables;
+--   - anon and authenticated do not inherit sequence privileges;
+--   - PUBLIC, anon and authenticated do not inherit function EXECUTE;
+--   - service_role retains only the separately approved server-side behavior;
+--   - a later migration-created table, sequence and function have the same
+--     safe effective ACLs;
+--   - explicitly granted browser RPCs remain callable by authenticated only;
+--   - internal functions remain non-callable directly by browser roles;
+--   - existing application operations and RLS tenant isolation still pass.
+--
+-- Test with actual object creators, not merely SET ROLE assumptions. Record
+-- owner, ACL, effective privileges and SQLSTATE for each attempted operation.
+-- Drop all sentinel objects and verify cleanup.
+--
+-- 5. EXISTING APP TABLE GRANT MATRIX
+--
+-- Apply the approved matrix in
+-- docs/REUSABLE-KIT-MIGRATION-ROLE-AND-ACL-DECISION.md. At minimum:
+--   profiles: no direct browser CRUD
+--   businesses: SELECT and narrowly scoped phone/address UPDATE only
+--   business_members: SELECT only
+--   business_settings: no direct browser access
+--   products: SELECT only; writes through save_product/archive_product RPCs
+--   sales, sale_items: SELECT only; writes through checkout/void RPCs
+--   expenses: SELECT, INSERT with recorder bound to auth.uid()
+--   stock_movements, audit_logs: SELECT only if the UI requires it
+-- All tenant tables require tested RLS. Column-level ACLs must be inventoried
+-- and removed where stale grants would survive table-level revocations.
+--
+-- 6. ACCEPTANCE / RELEASE GATE
+--
+-- Release remains blocked until all of the following pass on a clean install
+-- AND after a second migration creates representative objects:
+--   - no anon effective access to app tables, sequences or RPCs;
+--   - authenticated effective grants match the approved matrix exactly;
+--   - no browser TRUNCATE, REFERENCES or TRIGGER on app tables;
+--   - no unintended PUBLIC function EXECUTE;
+--   - no inherited privilege reintroduced by global/schema defaults or role
+--     membership;
+--   - object ownership and effective privileges are verified;
+--   - private schema remains unexposed through PostgREST;
+--   - trusted RPCs and RLS work for owner, manager and cashier cases;
+--   - cross-tenant access and revoked-membership tests fail closed;
+--   - frontend source and shipped bundle contain no forbidden direct writes,
+--     restore UI or service-role secret.
+--
+-- 7. ROLLBACK
+--
+-- Capture exact pre-change global and schema-specific default ACLs, object
+-- ACLs and owners before any approved test. Rollback must restore only those
+-- captured entries. Never use broad GRANT ALL as a shortcut.
+--
+-- No SQL execution, production change, merge, deploy, release or customer
+-- installation is authorized by this document.
