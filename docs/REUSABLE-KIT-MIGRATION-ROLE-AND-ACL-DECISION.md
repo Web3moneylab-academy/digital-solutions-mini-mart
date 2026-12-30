@@ -179,3 +179,15 @@ The transaction rolled back. Follow-up verification found no dedicated role, pro
 A first test attempt failed at the explicit function-call permission check because the grant was not issued while acting as the function owner; that transaction rolled back cleanly. The corrected transaction issued the grant under SET ROLE and passed.
 
 No supabase_admin changes, application migrations, persistent ACL changes, production changes, merge, deployment, release, or customer installation occurred.
+
+
+## 12. Temporary schema CREATE revoke test — 2026-12-30
+
+A user-approved disposable transaction test passed on MiniMart-Disposable-Validation (PostgreSQL 17.12). The test temporarily granted USAGE and CREATE on an isolated schema to mini_mart_function_owner, created a SECURITY DEFINER function as that role, explicitly granted authenticated EXECUTE, then revoked CREATE while retaining USAGE.
+
+After revocation:
+- Effective schema CREATE was false; schema USAGE remained true.
+- A new function creation attempt by the dedicated role was denied for insufficient privilege.
+- The existing SECURITY DEFINER function remained callable by authenticated and returned the expected result (42).
+
+The transaction rolled back. Read-only verification confirmed the test role, schema, function, and role-specific default ACL entries were absent. This validates the temporary-CREATE/no-CREATE-steady-state pattern only for the isolated test case, not the complete application migration or production/customer environments. No persistent ACL changes or application migrations occurred.
