@@ -13,6 +13,8 @@
 begin;
 
 create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
 
 -- Membership predicate: reveals only whether the current caller has one of the
 -- supplied roles in the specified business. It never returns membership rows.
@@ -40,7 +42,6 @@ as $function$
 $function$;
 
 revoke all on function private.has_business_role(uuid, text[]) from public, anon;
-grant usage on schema private to authenticated;
 grant execute on function private.has_business_role(uuid, text[]) to authenticated;
 
 -- Atomic first-owner onboarding. The caller cannot nominate another creator,
