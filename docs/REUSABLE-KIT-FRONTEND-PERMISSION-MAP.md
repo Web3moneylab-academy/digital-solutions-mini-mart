@@ -75,3 +75,23 @@ Do not change this behavior silently. The choice affects the grant matrix and mu
 This is a source-level scan, not a complete runtime trace. It does not inspect every dynamically generated query, Supabase Storage access, Auth operations, browser network behavior, or other deployment entry points. Before final grants, search the entire repository for Supabase client calls and test all roles in a disposable project.
 
 **Release status:** The narrow grant matrix is now grounded in the current page's visible calls. RLS policy SQL and runtime tests remain open.
+
+
+---
+
+## 6. Binding supersession — 2026-12-30
+
+This addendum supersedes the older archive and wrapper assumptions above and must be read with `REUSABLE-KIT-FRONTEND-TO-API-IMPLEMENTATION-GAP-AUDIT.md`.
+
+- Product archive is exclusively the trusted `archive_product` RPC. Remove direct `products UPDATE`, including column-level grants.
+- Public business gateways use the target SECURITY DEFINER ownership model in `REUSABLE-KIT-TRUSTED-FUNCTION-AUTHORIZATION-MODEL.md`, subject to hosted disposable-project feasibility. This supersedes the earlier SECURITY INVOKER wrapper statement.
+- The checkout API must accept a durable caller/business-scoped idempotency key. The current frontend sends none; this is a release blocker.
+- Checkout must include approved `other` payment method.
+- First-shop and additional-shop creation use `create_business_with_owner`; current page has no onboarding UI and must preserve authenticated zero-membership state.
+- Backup and restore are excluded completely from Kit v1. Remove export and restore UI, handlers, function calls and references; the current browser export is not a complete backup.
+- Customer-hosted frontend must not embed the production Supabase project URL/key. Load a customer-owned publishable configuration and never fall back to production.
+- Browser grants remain: businesses SELECT plus approved phone/address column UPDATE; business_members SELECT; products SELECT; sales/sale_items SELECT; expenses SELECT/INSERT. No browser grants for profile/settings/stock movement/audit/onboarding ledger; no browser product UPDATE.
+- Expense actor identity must be enforced server-side (`recorded_by = auth.uid()`); client-side role checks are not authorization.
+- Existing sales/expense list caps (500 each) must be disclosed or replaced by pagination/aggregation before reports are represented as complete.
+
+**Status: static source map only; no runtime tests.** The full implementation checklist and exact call inventory are in the linked frontend-to-API gap audit.
