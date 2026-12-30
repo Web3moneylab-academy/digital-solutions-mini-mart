@@ -128,3 +128,10 @@ The onboarding view must remain disabled until:
 - the full frontend is tested against that disposable project.
 
 No production database changes, production app deployment, branch merge or customer release are authorized by this specification.
+
+
+## Idempotency requirement
+
+The RPC call must include p_request_key (UUID). The browser generates the key once per logical attempt using a cryptographically secure UUID generator and retains it for all retries while the outcome is uncertain. It must reuse the same key only with the same normalized payload. If the user changes shop details, the client must first resolve the prior attempt; it must not silently switch to a new key while the earlier result is unknown. The database returns the original business ID for same-user/same-key/same-payload retries and rejects payload mismatch. See docs/REUSABLE-KIT-ONBOARDING-IDEMPOTENCY-DESIGN.md.
+
+Do not implement persistent browser storage of personal shop details or request keys without a separate privacy/storage review. A page reload with an unknown outcome should first re-fetch memberships and provide a safe resolution path rather than blindly generating a new key.
