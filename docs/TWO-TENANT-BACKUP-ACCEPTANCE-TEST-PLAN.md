@@ -102,6 +102,24 @@ Use `docs/OWNER-BACKUP-REQUEST-DOWNLOAD-AUTHORIZATION.md` as the security design
 - [ ] Signed URL expiry and post-revocation residual access window are tested.
 - [ ] API responses/logs do not disclose service credentials, claim tokens, raw paths, signed URLs beyond the intended response, SQL errors or backup contents.
 
+
+## 4B. Subscription and entitlement acceptance gates
+
+Use `docs/SUBSCRIPTION-ENTITLEMENT-ARCHITECTURE.md` as the policy baseline. All checks below are release-blocking:
+
+- [ ] Plan versions are immutable after assignment; changes create a new version.
+- [ ] Browser-supplied plan, status, quota, retention or expiry values never change entitlement.
+- [ ] Missing, ambiguous, expired or malformed subscription data fails closed.
+- [ ] Tenant A cannot read or alter Tenant B subscription or usage records.
+- [ ] Subscription status and billing period are evaluated server-side using database time.
+- [ ] Manual backup quota is reserved atomically with job creation; concurrent requests cannot exceed the limit.
+- [ ] Idempotent retries reserve quota only once; worker retries do not consume additional manual quota.
+- [ ] Scheduled backups use their own entitlement and do not consume manual quota unless plan policy explicitly says so.
+- [ ] Retention deadlines are computed server-side and existing committed retention is not silently shortened by downgrade.
+- [ ] Invalid or replayed payment webhooks cannot activate, extend or downgrade a subscription incorrectly.
+- [ ] Cancellation, past-due, grace, suspension, expiry and customer export/offboarding behavior are tested.
+- [ ] Customer-hosted Reusable Kit works independently of Cloud billing services.
+
 ## 5. Backup job ledger lifecycle
 
 | ID | Scenario | Expected result |
