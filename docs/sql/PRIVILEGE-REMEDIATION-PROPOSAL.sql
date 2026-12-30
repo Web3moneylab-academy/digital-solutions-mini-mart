@@ -20,8 +20,9 @@
 -- sale_items, expenses, stock_movements, audit_logs.
 --
 -- SECTION A — existing application tables
--- REVOKE ALL from anon removes any direct table-level privileges. RLS remains
--- the row-level authorization layer for authenticated users.
+-- Revoke from PUBLIC as well as anon: effective privileges may be inherited
+-- through PUBLIC, and revoking only from anon would not remove those grants.
+-- RLS remains the row-level authorization layer for authenticated users.
 REVOKE ALL PRIVILEGES ON TABLE
   public.profiles,
   public.businesses,
@@ -33,7 +34,7 @@ REVOKE ALL PRIVILEGES ON TABLE
   public.expenses,
   public.stock_movements,
   public.audit_logs
-FROM anon;
+FROM PUBLIC, anon;
 
 -- Preserve the CRUD privileges currently used by the browser application,
 -- while removing privileges that bypass/undermine the intended RLS boundary.
@@ -48,7 +49,7 @@ REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE
   public.expenses,
   public.stock_movements,
   public.audit_logs
-FROM authenticated;
+FROM PUBLIC, authenticated;
 
 -- SECTION B — future tables created by supabase_admin
 -- Default privileges are creator-specific. These statements only affect
@@ -56,7 +57,7 @@ FROM authenticated;
 -- Do not apply until confirming this role is an appropriate target and that
 -- no required application workflow relies on automatic default grants.
 ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE ALL PRIVILEGES ON TABLES FROM anon, authenticated;
+  REVOKE ALL PRIVILEGES ON TABLES FROM PUBLIC, anon, authenticated;
 
 -- New tables should receive explicit grants only after their RLS policies
 -- and required browser operations have been reviewed.
@@ -67,7 +68,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
 -- The audit observed default TRUNCATE/REFERENCES/TRIGGER grants for browser
 -- roles from this creator. Remove only those elevated defaults here.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLES FROM anon, authenticated;
+  REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLES FROM PUBLIC, anon, authenticated;
 
 -- SECTION D — explicit grants after review
 -- Do not add blanket GRANT statements here. For each new table:
