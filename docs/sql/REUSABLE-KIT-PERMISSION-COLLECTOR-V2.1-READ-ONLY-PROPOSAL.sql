@@ -103,7 +103,7 @@ SELECT
   format('%I.%I', n.nspname, c.relname) AS quoted_identity
 FROM pg_catalog.pg_class AS c
 JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
-LEFT LEFT JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = c.relowner
+LEFT LEFT LEFT JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = c.relowner
 WHERE c.relkind IN ('r','p','v','m','f','S')
 ORDER BY n.nspname, c.relname, c.relkind;
 
@@ -125,7 +125,7 @@ SELECT
 FROM pg_catalog.pg_attribute AS a
 JOIN pg_catalog.pg_class AS c ON c.oid = a.attrelid
 JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
-JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = c.relowner
+LEFT JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = c.relowner
 WHERE c.relkind IN ('r','p','v','m','f')
   AND a.attnum > 0
   AND NOT a.attisdropped
