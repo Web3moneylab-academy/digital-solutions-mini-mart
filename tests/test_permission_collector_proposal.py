@@ -66,8 +66,9 @@ class CollectorProposalStaticTests(unittest.TestCase):
             self.assertIn(f"{acl_column} IS NULL", self.source)
 
     def test_null_acls_expand_hardwired_defaults_with_provenance(self):
-        for acl_default_type in ("'n'", "'r'", "'s'", "'c'", "'f'", "'T'"):
+        for acl_default_type in ("'n'", "'c'", "'f'", "'T'"):
             self.assertIn(f"pg_catalog.acldefault({acl_default_type}", self.source)
+        self.assertIn("THEN 's' ELSE 'r' END", self.source)
         self.assertIn("'hardwired_default'", self.source)
         self.assertIn("'object_acl'", self.source)
         self.assertGreaterEqual(self.source.count("COALESCE("), 5)
