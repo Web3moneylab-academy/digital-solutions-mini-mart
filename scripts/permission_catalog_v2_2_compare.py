@@ -67,6 +67,15 @@ def audit_completeness(doc, label, errors):
             if not any(e["target_type"] == "object_family" and e["target_identity"] == family for e in exclusion_rows):
                 errors.append(f"{label}: {family} marked not_in_scope without a family-level exclusion decision")
     inventory = doc.get("object_inventory", [])
+    observed_counts = {family: 0 for family in FAMILIES}
+    for item in inventory:
+        observed_counts[item["object_type"]] += 1
+    for family, row in by_family.items():
+        if row["observed_object_count"] != observed_counts[family]:
+            errors.append(f"{label}: {family} observed object count does not match inventory")
+        if family not in doc.get("scope", {}).get("required_object_families", []):
+            if row["acl_capture_status"] != "not_in_scope" or row["effective_check_status"] != "not_in_scope":
+                errors.append(f"{label}: out-of-scope family {family} must mark ACL and effective checks not_in_scope")
     inv_keys = set()
     for row in inventory:
         key = (row["object_type"], row["object_identity"])
