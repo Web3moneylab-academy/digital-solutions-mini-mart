@@ -13,10 +13,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SQL_PATH = ROOT / "docs/sql/REUSABLE-KIT-PERMISSION-COLLECTOR-V2.1-READ-ONLY-PROPOSAL.sql"
 
 
+def strip_comments(source: str) -> str:
+    source = re.sub(r"/\*[\s\S]*?\*/", "", source)
+    return re.sub(r"--[^\n]*", "", source)
+
+
 def sql_statements(source: str) -> list[str]:
-    source = re.sub(r"/\\*[\\s\\S]*?\\*/", "", source)
-    source = re.sub(r"--[^\\n]*", "", source)
-    return [part.strip() for part in source.split(";") if part.strip()]
+    return [part.strip() for part in strip_comments(source).split(";") if part.strip()]
 
 
 class CollectorProposalStaticTests(unittest.TestCase):
@@ -38,13 +41,11 @@ class CollectorProposalStaticTests(unittest.TestCase):
 
     def test_no_mutating_sql_verbs(self):
         forbidden = re.compile(
-            r"\\b(CREATE|ALTER|DROP|GRANT|REVOKE|INSERT|UPDATE|DELETE|"
-            r"TRUNCATE|MERGE|CALL|DO|COPY|VACUUM|ANALYZE|REFRESH)\\b",
+            r"\b(CREATE|ALTER|DROP|GRANT|REVOKE|INSERT|UPDATE|DELETE|"
+            r"TRUNCATE|MERGE|CALL|DO|COPY|VACUUM|ANALYZE|REFRESH)\b",
             re.IGNORECASE,
         )
-        uncommented = re.sub(r"/\\*[\\s\\S]*?\\*/", "", self.source)
-        uncommented = re.sub(r"--[^\\n]*", "", uncommented)
-        self.assertIsNone(forbidden.search(uncommented))
+        self.assertIsNone(forbidden.search(strip_comments(self.source)))
 
     def test_pg17_membership_options_are_collected(self):
         self.assertIn("m.admin_option", self.source)
