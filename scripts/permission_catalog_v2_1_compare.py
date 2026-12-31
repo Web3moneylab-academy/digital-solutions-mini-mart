@@ -82,6 +82,8 @@ def completeness(doc,label,errors):
     observed={r["object_type"] for r in inv if r["in_approved_scope"]}
     for family in sorted(families-observed): errors.append(f"{label}: required object family has no in-scope inventory evidence: {family}.")
     coverage=doc.get("effective_privilege_coverage",[])
+    policy=doc.get("effective_privilege_policy_manifest",{})
+    if policy.get("expected_tuple_count")!=len(coverage): errors.append(f"{label}: effective coverage tuple count does not match approved policy manifest.")
     results={ (r["principal_role"],r["object_type"],r["object_identity"],r["column_name"],r["privilege"]):r for r in doc.get("effective_privileges",[]) }
     for row in coverage:
         key=(row["principal_role"],row["object_type"],row["object_identity"],row["column_name"],row["privilege"])
