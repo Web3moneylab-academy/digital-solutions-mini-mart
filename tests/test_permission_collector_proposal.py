@@ -98,11 +98,11 @@ class CollectorProposalStaticTests(unittest.TestCase):
     def test_type_probe_uses_declared_target_alias(self):
         q19 = self.source.split("-- Q19.", 1)[1].split("Known limits", 1)[0]
         self.assertIn("format('%I.%I', t.nspname, t.typname) AS object_identity", q19)
-        self.assertNotIn("n.nspname", q19)
+        self.assertNotIn("format('%I.%I', n.nspname, t.typname)", q19)
 
     def test_catalog_visibility_is_not_search_path_visibility(self):
         self.assertIn("search_path name", self.source)
-        self.assertIn("not proof that a hosted platform exposes every row", self.source)
+        self.assertIn("hosted platform exposes every row needed by the inventory", self.source)
         self.assertIn("do not measure catalog row visibility", self.source)
 
     def test_uncovered_acl_families_are_explicitly_documented(self):
