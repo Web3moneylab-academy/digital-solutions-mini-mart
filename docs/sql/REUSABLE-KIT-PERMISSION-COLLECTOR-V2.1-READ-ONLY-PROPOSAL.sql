@@ -500,5 +500,13 @@ Known limits / required review before any execution:
 - pg_default_acl rows are future-object defaults only. A NULL object ACL means
   hard-wired defaults for that object; it does not mean current pg_default_acl
   rows are retroactively applied.
+- The current candidate collector does not inventory these separate ACL families:
+  database ACLs (pg_database.datacl), large objects (pg_largeobject_metadata.lomacl),
+  foreign-data wrappers (pg_foreign_data_wrapper.fdwacl), foreign servers
+  (pg_foreign_server.srvacl), procedural languages (pg_language.lanacl),
+  tablespaces (pg_tablespace.spcacl), or parameter ACLs (pg_parameter_acl).
+  Each family must be explicitly included with identity/visibility/effective
+  privilege coverage, or listed in the reviewed exclusion manifest with a
+  reason and observed count. Their absence from Q0-Q19 is not evidence of zero.
 - No approved v2.1 expected manifest or serializer is included here.
 */
