@@ -16,7 +16,7 @@
 
 ## 2. Relation family
 
-The relation-family allowlist is deliberately limited to objects for which the permission catalog models relation-level ACLs:
+The relation-family allowlist is deliberately limited to objects for which the permission catalog models relation-level ACLs. PostgreSQL 16, 17 and 18 document the same relevant `pg_class.relkind` set for these five object kinds; `relkind` also includes indexes, sequences, TOAST relations, composite-type relation entries and partitioned indexes, which are intentionally not relation-family members. A partition child can still have ordinary-table `relkind`; its partition status is separate definition evidence, not a logical identity discriminator.
 
 - `ordinary_table` — PostgreSQL `pg_class.relkind = 'r'`
 - `partitioned_table` — `relkind = 'p'`
@@ -32,7 +32,7 @@ The `relation_kind` token is part of logical identity. The collector must valida
 
 ## 3. Type family
 
-The `type_kind` enum is:
+The `type_kind` enum maps PostgreSQL `pg_type.typtype` values as follows (verified in the PostgreSQL 17 and 18 catalog references, with PostgreSQL 16 catalog documentation also checked):
 
 - `base`
 - `domain`
@@ -42,7 +42,7 @@ The `type_kind` enum is:
 - `multirange`
 - `pseudo`
 
-Array types are represented by an explicit optional `array_element_type` structured type identity when catalog evidence establishes that the type is an array type. The array type's own schema and name remain present. This avoids inferring array status from a naming convention.
+True array types are represented by an explicit `array_element_type` structured type identity when catalog evidence establishes that the type uses PostgreSQL's `array_subscript_handler`. Do not infer true-array status from `typelem != 0` alone: PostgreSQL documents that other subscripting handlers can use `typelem` too. The array type's own schema and name remain present. This avoids inferring array status from a naming convention.
 
 For a composite type that is the row type of a relation, include `backing_relation` with that relation's logical identity. For a user-defined composite type not backed by a relation, omit it. This avoids conflating a table row type with an unrelated composite type.
 
@@ -85,7 +85,7 @@ Preserve the exact catalog/source spelling in evidence. PostgreSQL documents par
 
 ## 8. Canonical JSON and digest
 
-Adopt **RFC 8785 (JSON Canonicalization Scheme)** rather than a custom sorted-key JSON variant:
+Adopt **RFC 8785 (JSON Canonicalization Scheme)** rather than a custom sorted-key JSON variant. JCS sorts property names by raw UTF-16 code units (not locale order or generic Unicode code-point order), preserves array order, does not Unicode-normalize strings, rejects duplicate property names and invalid Unicode, and emits UTF-8 canonical bytes. Identity payloads contain no numeric values in v1, avoiding JCS's IEEE-754 number interoperability constraints.
 
 - validate the typed identity schema first;
 - reject duplicate object keys and invalid Unicode;
@@ -157,7 +157,18 @@ These are initial serialization vectors, not a complete test suite. Before imple
 14. Duplicate JSON keys, invalid Unicode and unsupported numeric forms are rejected before digesting.
 15. Digest mismatch, algorithm mismatch or canonicalization-version mismatch fails closed.
 
-## 11. Authoritative references
+## 11. PostgreSQL 16–18 catalog review
+
+The relevant catalog semantics were checked against the official versioned references:
+
+- `pg_class.relkind`: PostgreSQL 16, 17 and 18 list the same relevant values for ordinary tables, sequences, views, materialized views, foreign tables, partitioned tables, indexes, TOAST and composite-type relation entries.
+- `pg_proc`: PostgreSQL 16, 17 and 18 define `prokind` values `f`, `p`, `a`, `w`; `proargtypes` contains input arguments including INOUT and VARIADIC and represents the call signature; `proallargtypes`/`proargmodes` retain output modes; `provariadic` identifies the variadic element type.
+- `pg_type`: PostgreSQL 17 and 18 explicitly define `typtype` values `b`, `c`, `d`, `e`, `p`, `r`, `m`; PostgreSQL 16 catalog documentation confirms the same core type/array fields. `typrelid` points to the `pg_class` row for composite types, including free-standing composite types. `typsubscript` distinguishes true arrays (`array_subscript_handler`) from other custom subscripting types; `typelem` alone is not a sufficient array discriminator.
+- Configuration parameter names are documented as case-insensitive in PostgreSQL 16, 17 and 18.
+
+This is a documentation review, not a live-server or hosted-Supabase compatibility test.
+
+## 12. Authoritative references
 
 - PostgreSQL 16 `pg_class` documents relation kinds: https://www.postgresql.org/docs/16/catalog-pg-class.html
 - PostgreSQL 17 `pg_class` documents relation kinds: https://www.postgresql.org/docs/17/catalog-pg-class.html
@@ -172,6 +183,6 @@ These are initial serialization vectors, not a complete test suite. Before imple
 
 PostgreSQL catalog references must be checked for every supported major version (16, 17 and 18) before the allowlist is implemented.
 
-## 12. Safety boundary
+## 13. Safety boundary
 
 This decision record is not implementation approval. No schema/comparator changes, SQL, network/database access, Supabase changes, permission changes, merge, deployment or release are performed by this document.
