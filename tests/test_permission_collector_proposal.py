@@ -69,6 +69,7 @@ class CollectorProposalStaticTests(unittest.TestCase):
         for acl_default_type in ("'n'", "'c'", "'f'", "'T'"):
             self.assertIn(f"pg_catalog.acldefault({acl_default_type}", self.source)
         self.assertIn("THEN 's' ELSE 'r' END", self.source)
+        self.assertIn("CASE WHEN c.relkind = 'S' THEN 's' ELSE 'r' END", self.source)
         self.assertIn("'hardwired_default'", self.source)
         self.assertIn("'object_acl'", self.source)
         self.assertGreaterEqual(self.source.count("COALESCE("), 5)
