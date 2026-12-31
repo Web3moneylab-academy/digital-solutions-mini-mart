@@ -92,3 +92,9 @@ A collector SQL proposal is a separate artifact and requires a separate review. 
 ## 5. Current project boundaries
 
 This is a requirements and test-plan document only. No schema or comparator implementation was changed. No SQL was executed. No Supabase project, role, membership, ACL, default privilege, RLS policy, migration, production branch, deployment, merge or release was changed.
+
+## 6. Pre-implementation audit checklist
+
+Before any separately approved executable v2.3 parser/test work, use the [pre-implementation audit checklist](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-PRE-IMPLEMENTATION-AUDIT-CHECKLIST.md). It records the authorization boundary, dependency provenance, strict parsing requirements, RFC 8785 conformance, positive and negative vector coverage, offline isolation, v2.2 regression checks, CI evidence, and final diff review.
+
+The checklist is a documentation gate only. Its presence does not authorize implementation, dependency installation, CI modification, SQL, database access, Supabase changes, production changes, merge, or deployment.
