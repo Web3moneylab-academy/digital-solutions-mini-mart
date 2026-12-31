@@ -118,6 +118,18 @@ class PermissionCatalogV22Tests(unittest.TestCase):
         row["grantee_oid"]=12345; row["grantee"]=None
         row["role_resolution_status"]="grantee_unresolved"
         self.assertFalse(any("missing grantee name must be marked unresolved" in e for e in compare(d, d)))
+    def test_effective_coverage_must_reference_in_scope_inventory_object(self):
+        d=fixture()
+        d["effective_privilege_coverage"][0]["object_identity"]="parameter.missing"
+        self.assertTrue(any("effective coverage has no matching inventory object" in e for e in compare(d, d)))
+    def test_owner_evidence_scope_must_match_inventory(self):
+        d=fixture()
+        d["object_inventory"].append({"object_type":"relation","object_identity":"public.sample","parent_identity":"public","owner_role":"postgres","owner_oid":10,"acl_source":None,"acl_state":"not_applicable","in_approved_scope":False,"exclusion_reason":"synthetic excluded object","diagnostic_oid":None})
+        d["object_owners"].append({"object_type":"relation","object_identity":"public.sample","owner_role":"postgres","owner_oid":10,"owner_name_resolution_status":"resolved","in_approved_scope":True})
+        next(r for r in d["family_capabilities"] if r["family"]=="relation")["observed_object_count"]=1
+        d["exclusion_manifest"]["observed_excluded_counts"]["relation"]=1
+        d["exclusion_manifest"]["entries"].append({"target_type":"object","target_identity":"public.sample","category":"outside_approved_application_scope","reason":"synthetic excluded object","reviewer_decision_reference":"synthetic-review-3"})
+        self.assertTrue(any("owner evidence scope flag differs from inventory" in e for e in compare(d, d)))
     def test_effective_result_method_must_match_coverage(self):
         d=fixture(); d["effective_privileges"][0]["evaluation_method"]="different_method"
         self.assertTrue(any("effective result method differs from coverage method" in e for e in compare(d, d)))
