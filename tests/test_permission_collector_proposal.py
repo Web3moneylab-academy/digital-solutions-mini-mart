@@ -39,6 +39,10 @@ class CollectorProposalStaticTests(unittest.TestCase):
                 f"statement {number} is not read-only",
             )
 
+    def test_role_lookup_joins_are_not_malformed_or_row_dropping(self):
+        self.assertNotRegex(self.source, r"\\b(?:LEFT\\s+){2,}JOIN\\b")
+        self.assertNotRegex(self.source, r"(?m)^\\s*JOIN pg_catalog\\.pg_roles AS (?:owner_role|grantor)\\b")
+
     def test_no_mutating_sql_verbs(self):
         # Search statement-leading verbs, not privilege names such as CREATE
         # (a legitimate schema privilege returned by a SELECT).
@@ -98,14 +102,14 @@ class CollectorProposalStaticTests(unittest.TestCase):
     def test_role_name_resolution_never_drops_catalog_or_acl_rows(self):
         self.assertGreaterEqual(self.source.count("LEFT JOIN pg_catalog.pg_roles AS owner_role"), 5)
         self.assertGreaterEqual(self.source.count("owner_name_resolution_status"), 5)
-        self.assertNotIn("\\nJOIN pg_catalog.pg_roles AS owner_role", self.source)
+        self.assertNotIn("\nJOIN pg_catalog.pg_roles AS owner_role", self.source)
         self.assertIn("LEFT JOIN pg_catalog.pg_roles AS grantor", self.source)
         self.assertIn("LEFT JOIN pg_catalog.pg_roles AS creator", self.source)
         self.assertIn("x.grantee AS grantee_oid", self.source)
         self.assertIn("x.grantor AS grantor_oid", self.source)
         self.assertIn("role_resolution_status", self.source)
         self.assertNotIn("\\nJOIN pg_catalog.pg_roles AS owner_role", self.source)
-        self.assertNotIn("\\nJOIN pg_catalog.pg_roles AS grantor", self.source)
+        self.assertNotIn("\nJOIN pg_catalog.pg_roles AS grantor", self.source)
 
     def test_type_probe_uses_declared_target_alias(self):
         q19 = self.source.split("-- Q19.", 1)[1].split("Known limits", 1)[0]
