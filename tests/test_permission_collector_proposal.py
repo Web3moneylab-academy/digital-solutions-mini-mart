@@ -90,7 +90,7 @@ class CollectorProposalStaticTests(unittest.TestCase):
         self.assertIn("format('%I.%I', n.nspname, t.typname) AS object_identity", self.source)
         self.assertIn("AS diagnostic_formatted_type", self.source)
         self.assertIn("AS diagnostic_identity_arguments", self.source)
-        self.assertIn("AS diagnostic_display_identity", self.source)
+        self.assertEqual(self.source.count("AS diagnostic_display_identity"), 3)
         self.assertNotIn("AS object_identity,\n  'routine' AS object_type", self.source)
         self.assertIn("must be normalized from", self.source)
         self.assertIn("NOT yet the canonical cross-installation routine identity", self.source)
