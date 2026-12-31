@@ -25,7 +25,8 @@ SELECT
   current_setting('server_version_num')::integer AS server_version_num,
   current_user AS connection_role,
   current_database() AS database_name,
-  statement_timestamp() AS captured_at;
+  statement_timestamp() AS captured_at,
+  current_setting('search_path') AS capture_search_path;
 
 -- Q1. Visible roles. pg_roles is used; do not query pg_authid/rolpassword.
 SELECT
@@ -118,26 +119,30 @@ WHERE c.relkind IN ('r','p','v','m','f')
   AND NOT a.attisdropped
 ORDER BY n.nspname, c.relname, a.attnum;
 
--- Q6. Routine inventory, overload-safe identity, ownership and ACL provenance.
+-- Q6. Routine inventory, diagnostic overload identity, ownership and ACL provenance.
+-- pg_get_function_identity_arguments() is search_path-sensitive display evidence;
+-- it is NOT yet the canonical cross-installation routine identity. A serializer
+-- must normalize argument types using their schema-qualified catalog identities.
 SELECT
   n.nspname AS schema_name,
   p.proname AS routine_name,
   p.prokind,
-  pg_catalog.pg_get_function_identity_arguments(p.oid) AS identity_arguments,
+  pg_catalog.pg_get_function_identity_arguments(p.oid) AS diagnostic_identity_arguments,
   owner_role.rolname AS owner_role,
   p.proacl IS NULL AS acl_is_null_default,
   CASE WHEN p.proacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
   p.proacl::text AS raw_acl,
   p.oid AS diagnostic_oid,
   format('%I.%I(%s)', n.nspname, p.proname,
-         pg_catalog.pg_get_function_identity_arguments(p.oid)) AS quoted_identity
+         pg_catalog.pg_get_function_identity_arguments(p.oid)) AS diagnostic_display_identity
 FROM pg_catalog.pg_proc AS p
 JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
 JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = p.proowner
-ORDER BY n.nspname, p.proname, identity_arguments;
+ORDER BY n.nspname, p.proname, diagnostic_identity_arguments;
 
--- Q7. Type inventory. Composite row types tied to table-like relations need
--- explicit normalization/deduplication against Q4 before serialization.
+-- Q7. Type inventory. schema_name + type_name are the stable name components;
+-- formatted_type is diagnostic display only and can omit schema qualification
+-- depending on search_path. Composite row types tied to relations need deduplication.
 SELECT
   n.nspname AS schema_name,
   t.typname AS type_name,
@@ -148,7 +153,7 @@ SELECT
   CASE WHEN t.typacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
   t.typacl::text AS raw_acl,
   t.oid AS diagnostic_oid,
-  pg_catalog.format_type(t.oid, NULL) AS formatted_type
+  pg_catalog.format_type(t.oid, NULL) AS diagnostic_formatted_type
 FROM pg_catalog.pg_type AS t
 JOIN pg_catalog.pg_namespace AS n ON n.oid = t.typnamespace
 JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = t.typowner
@@ -240,7 +245,8 @@ ORDER BY n.nspname, p.proname, object_identity, grantee, grantor, privilege;
 
 -- Q12. Expanded type ACL entries.
 SELECT
-  pg_catalog.format_type(t.oid, NULL) AS object_identity,
+  format('%I.%I', n.nspname, t.typname) AS object_identity,
+  pg_catalog.format_type(t.oid, NULL) AS diagnostic_formatted_type,
   'type' AS object_type,
   CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
   grantor.rolname AS grantor,
@@ -450,7 +456,8 @@ targets AS (
 )
 SELECT
   p.role_name AS principal_role,
-  pg_catalog.format_type(t.oid, NULL) AS object_identity,
+  format('%I.%I', n.nspname, t.typname) AS object_identity,
+  pg_catalog.format_type(t.oid, NULL) AS diagnostic_formatted_type,
   'type' AS object_type,
   'USAGE' AS privilege,
   CASE WHEN r.oid IS NULL THEN 'unobservable_or_missing_principal'
@@ -479,8 +486,12 @@ Known limits / required review before any execution:
   privilege serializer and must be validated with PostgreSQL 17 fixtures.
 - The type query intentionally returns candidates. Generated table row types
   and other implicit types require a deterministic, reviewed inclusion rule.
-- Object identity normalization for types and unusual routines needs fixture
-  coverage before serialization.
+- Type identities now use schema-qualified catalog names; formatted_type is
+  diagnostic only. Generated row types still require a reviewed inclusion rule.
+- Routine identity arguments are captured as diagnostic display text and can be
+  search_path-sensitive. A canonical overload identity must be normalized from
+  argument type catalog identities before serialization; do not key snapshots
+  on diagnostic_identity_arguments or diagnostic_display_identity.
 - The broad relation privilege probe includes privileges not meaningful for
   every relation kind; unsupported combinations must be classified, not
   converted into false denials.
