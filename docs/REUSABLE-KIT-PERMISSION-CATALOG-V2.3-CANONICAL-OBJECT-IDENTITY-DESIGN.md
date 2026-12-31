@@ -116,16 +116,11 @@ The offline suite must prove:
 - Array argument order changes the digest.
 - Any mutation to an identity component changes the digest.
 
-## 7. Open decisions before implementation
+## 7. Decision record and implementation gates
 
-These require explicit design resolution before schema/comparator code is written:
-1. Enumerate supported relation kinds and decide how partitioned tables, views, materialized views, foreign tables and indexes are represented.
-2. Enumerate supported type kinds and recursive array/domain identity behavior.
-3. Specify routine kind and variadic signature encoding against PostgreSQL catalog semantics.
-4. Decide whether collation identity is needed for any type/signature context.
-5. Decide how to scope database names across clusters and how to identify a source snapshot without leaking secrets.
-6. Decide how parameter-name case-insensitive comparison is normalized without losing exact source spelling.
-7. Select and pin the canonical JSON specification/implementation. The proposed sorted-key JSON rules must be checked against a published canonicalization standard before implementation.
+The seven design questions have proposed resolutions in [Canonical Identity Decisions and Test Vectors](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CANONICAL-IDENTITY-DECISIONS-AND-TEST-VECTORS.md). That decision record is the detailed companion for relation/type allowlists, routine signatures, collation, comparison scope, parameter-name normalization, RFC 8785 canonicalization and initial SHA-256 vectors.
+
+These resolutions remain proposals until reviewed against PostgreSQL 16, 17 and 18 catalog documentation and accepted as the v2.3 contract. Schema/comparator implementation must not begin until that review is complete and the required offline test vectors are expanded.
 
 ## 8. Non-claims and safety boundary
 
