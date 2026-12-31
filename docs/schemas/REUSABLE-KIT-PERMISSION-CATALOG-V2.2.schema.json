@@ -473,7 +473,8 @@
               "grantee_unresolved",
               "grantor_unresolved",
               "both_unresolved",
-              "public_grantee"
+              "public_grantee",
+              "public_grantee_grantor_unresolved"
             ]
           },
           "is_grantable": {
