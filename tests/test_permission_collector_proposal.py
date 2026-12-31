@@ -40,8 +40,8 @@ class CollectorProposalStaticTests(unittest.TestCase):
             )
 
     def test_role_lookup_joins_are_not_malformed_or_row_dropping(self):
-        self.assertNotRegex(self.source, r"\\b(?:LEFT\\s+){2,}JOIN\\b")
-        self.assertNotRegex(self.source, r"(?m)^\\s*JOIN pg_catalog\\.pg_roles AS (?:owner_role|grantor)\\b")
+        self.assertNotRegex(self.source, r"\b(?:LEFT\s+){2,}JOIN\\b")
+        self.assertNotRegex(self.source, r"(?m)^\s*JOIN pg_catalog\.pg_roles AS (?:owner_role|grantor)\\b")
 
     def test_no_mutating_sql_verbs(self):
         # Search statement-leading verbs, not privilege names such as CREATE
