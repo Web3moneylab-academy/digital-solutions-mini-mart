@@ -19,6 +19,14 @@ Each family has an explicit capability record for catalog inventory, ACL capture
 - Effective coverage is a reviewed principal × object × privilege matrix. `evaluated` requires exactly one boolean result; false is an evaluated denial. `unsupported`, `unobservable`, and `not_applicable` are explicit coverage states, never false results.
 - The v2.2 schema includes cluster/global families. A deployment may scope them out only through a reviewed exclusion manifest with per-family observed counts and reasons.
 
+## Role-membership evidence limitation (v2.2)
+
+The v2.2 `role_memberships` rows preserve only the granted-role, member-role and grantor names plus the three membership-option booleans. They do not preserve the source `pg_auth_members` role OIDs or per-role-name resolution status. Consequently, the v2.2 representation cannot prove stable source-row identity when a role is renamed, dropped and recreated with the same name, or when a role-name lookup is unresolved. It also cannot distinguish an unresolved role reference from an omitted membership row. A v2.2 comparison of membership rows is therefore name-based evidence only and must not be described as complete role-membership identity or authorization-path assurance.
+
+PostgreSQL exposes the membership identities as `roleid`, `member` and `grantor` OIDs in `pg_auth_members`; the role names are a separate lookup through `pg_roles`/role catalogs. A future version should retain all three raw OIDs, nullable resolved names and explicit resolution states, while retaining `admin_option`, `inherit_option` and `set_option`. Membership row uniqueness should be keyed by the three raw OIDs, with validation that each name/resolution tuple is consistent with its OID. The collector must preserve rows with unresolved names rather than using inner joins. This is a proposed v2.3 contract change, not a v2.2 schema mutation.
+
+Until that version is designed and tested, v2.2 users must treat membership evidence as a documented limitation. Do not infer effective role inheritance, SET ROLE reachability, grant-option delegation paths, or full authorization closure from these name-only rows.
+
 ## PostgreSQL 17 notes
 - Database, FDW, server, language, tablespace and parameter effective checks must use the PostgreSQL 17 documented inquiry functions with approved privilege enumerations.
 - Large-object ACL rows can be captured and expanded, but PostgreSQL 17 has no documented `has_largeobject_privilege` inquiry function. Its effective-check capability must therefore be recorded as unsupported or incomplete; never fabricate a boolean result or substitute a newer-version function.
