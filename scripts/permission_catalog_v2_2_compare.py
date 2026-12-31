@@ -120,6 +120,8 @@ def audit_completeness(doc, label, errors):
             owner = owners.get(key)
             if owner is None or owner["owner_oid"] != item["owner_oid"] or owner["owner_role"] != item["owner_role"] or owner["owner_name_resolution_status"] != "resolved":
                 errors.append(f"{label}: inventory owner differs from resolved owner evidence: {key!r}")
+        elif item["owner_oid"] is None and item["owner_role"] is not None:
+            errors.append(f"{label}: inventory owner name cannot exist without owner OID: {key!r}")
     acl_by_object = {}
     for row in doc.get("acl_entries", []):
         key = (row["object_type"], row["object_identity"])
