@@ -469,6 +469,10 @@ Known limits / required review before any execution:
 - These SELECTs do not prove catalog visibility completeness. Missing roles,
   hidden rows, unsupported catalog families and managed objects need explicit
   capability outcomes and review; never silently turn them into empty arrays.
+- PostgreSQL 17 acldefault() object codes are case-sensitive: 'n' schema,
+  'r' table-like relation, 's' sequence, 'c' column, 'f' routine, and 'T' type.
+  The relation ACL branch maps relkind='S' (sequence) to acldefault('s', ...);
+  uppercase 'S' is the FOREIGN SERVER code, not sequence.
 - Expanded ACL queries use acldefault() when an object's ACL is NULL, so the
   built-in default grants are represented with source_acl='hardwired_default';
   explicit ACLs remain source_acl='object_acl'. This is still not a complete
