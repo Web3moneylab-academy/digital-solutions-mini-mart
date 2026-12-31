@@ -42,6 +42,7 @@ The following are expressly excluded:
 - **Scope:** Replace the illustrative `public` / `private` filter with a reviewed schema/object scope. Include/exclude platform-managed and extension-owned objects by a versioned manifest. Explicitly decide whether database, large-object, foreign-data-wrapper, foreign-server, language, tablespace and parameter ACL families are in scope; otherwise add reviewed exclusions and counts.
 - **Principals:** Confirm which named roles actually exist and are in policy scope. Missing roles are not silently skipped.
 - **Effective matrix:** Approve each expected privilege tuple and expected tuple count before running Q14–Q19. Do not use the observed grants to define the expected matrix.
+- **Role-name resolution:** Preserve catalog object/membership/ACL rows even if a role OID cannot be mapped to a visible role name. Keep raw role OIDs and an explicit unresolved-name status; never use an inner join to `pg_roles` that silently drops the underlying row.
 - **Catalog visibility:** Confirm whether the chosen capture role can enumerate each required family. Successful query execution and `has_table_privilege(current_user, ...)` diagnostics alone are insufficient. PostgreSQL `pg_table_is_visible()` and related `*_is_visible()` functions describe search-path name resolution, not catalog row visibility or permission completeness. Hosted-platform catalog filtering/visibility must be assessed separately.
 - **Object identities:** Type stable names must include schema + catalog type name; `format_type()` is display-only. Routine identity arguments from `pg_get_function_identity_arguments()` can depend on `search_path`; capture `search_path` and normalize every argument type to a schema-qualified catalog identity before creating the stable overload key. Generated row types need a reviewed inclusion rule.
 - **Privilege applicability:** Classify privileges that do not apply to a particular object kind as not-applicable/unsupported with reasons, not false denials.
@@ -57,7 +58,7 @@ The file is a review draft, not a validated collector or serializer:
 - Routine overload identity is not yet canonical: `pg_get_function_identity_arguments()` is retained as diagnostic text and may vary with `search_path`. The serializer must normalize argument type identities before it can produce stable cross-installation keys.
 - Relation privilege probes are broad; privilege applicability needs a policy-driven filter.
 - The current query set does not cover database, large-object, foreign-data-wrapper, foreign-server, procedural-language, tablespace, or parameter ACL families. Each must be explicitly scoped in or accounted for by a reviewed exclusion entry and observed family count; absence from the query set is not a zero-object finding.
-- A successful catalog query does not prove that the capture role saw every row.
+- A successful catalog query does not prove that the capture role saw every row. Role-name joins must not filter evidence: unresolved owner/grantee/grantor names retain their catalog OIDs and explicit status.
 - ACL inquiry functions are pre-RLS evidence and do not test tenant isolation or runtime row access.
 - Static tests guard obvious read-only shape and key contract markers only. They are not a PostgreSQL parser or hosted-engine validation.
 
