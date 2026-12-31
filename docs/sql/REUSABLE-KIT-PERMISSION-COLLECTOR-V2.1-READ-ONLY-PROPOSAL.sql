@@ -163,10 +163,12 @@ SELECT
   grantor.rolname AS grantor,
   x.privilege_type AS privilege,
   x.is_grantable,
-  'object_acl' AS source_acl,
+  CASE WHEN n.nspacl IS NULL THEN 'hardwired_default' ELSE 'object_acl' END AS source_acl,
   NULL::text AS column_name
 FROM pg_catalog.pg_namespace AS n
-CROSS JOIN LATERAL pg_catalog.aclexplode(n.nspacl) AS x
+CROSS JOIN LATERAL pg_catalog.aclexplode(
+  COALESCE(n.nspacl, pg_catalog.acldefault('n', n.nspowner))
+) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
 JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
 ORDER BY n.nspname, grantee, grantor, privilege;
@@ -179,11 +181,16 @@ SELECT
   grantor.rolname AS grantor,
   x.privilege_type AS privilege,
   x.is_grantable,
-  'object_acl' AS source_acl,
+  CASE WHEN c.relacl IS NULL THEN 'hardwired_default' ELSE 'object_acl' END AS source_acl,
   NULL::text AS column_name
 FROM pg_catalog.pg_class AS c
 JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
-CROSS JOIN LATERAL pg_catalog.aclexplode(c.relacl) AS x
+CROSS JOIN LATERAL pg_catalog.aclexplode(
+  COALESCE(c.relacl, pg_catalog.acldefault(
+    CASE WHEN c.relkind = 'S' THEN 's' ELSE 'r' END,
+    c.relowner
+  ))
+) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
 JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
 WHERE c.relkind IN ('r','p','v','m','f','S')
@@ -197,12 +204,14 @@ SELECT
   grantor.rolname AS grantor,
   x.privilege_type AS privilege,
   x.is_grantable,
-  'object_acl' AS source_acl,
+  CASE WHEN a.attacl IS NULL THEN 'hardwired_default' ELSE 'object_acl' END AS source_acl,
   a.attname AS column_name
 FROM pg_catalog.pg_attribute AS a
 JOIN pg_catalog.pg_class AS c ON c.oid = a.attrelid
 JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
-CROSS JOIN LATERAL pg_catalog.aclexplode(a.attacl) AS x
+CROSS JOIN LATERAL pg_catalog.aclexplode(
+  COALESCE(a.attacl, pg_catalog.acldefault('c', c.relowner))
+) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
 JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
 WHERE c.relkind IN ('r','p','v','m','f')
@@ -218,11 +227,13 @@ SELECT
   grantor.rolname AS grantor,
   x.privilege_type AS privilege,
   x.is_grantable,
-  'object_acl' AS source_acl,
+  CASE WHEN p.proacl IS NULL THEN 'hardwired_default' ELSE 'object_acl' END AS source_acl,
   NULL::text AS column_name
 FROM pg_catalog.pg_proc AS p
 JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
-CROSS JOIN LATERAL pg_catalog.aclexplode(p.proacl) AS x
+CROSS JOIN LATERAL pg_catalog.aclexplode(
+  COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
+) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
 JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
 ORDER BY n.nspname, p.proname, object_identity, grantee, grantor, privilege;
@@ -235,11 +246,13 @@ SELECT
   grantor.rolname AS grantor,
   x.privilege_type AS privilege,
   x.is_grantable,
-  'object_acl' AS source_acl,
+  CASE WHEN t.typacl IS NULL THEN 'hardwired_default' ELSE 'object_acl' END AS source_acl,
   NULL::text AS column_name
 FROM pg_catalog.pg_type AS t
 JOIN pg_catalog.pg_namespace AS n ON n.oid = t.typnamespace
-CROSS JOIN LATERAL pg_catalog.aclexplode(t.typacl) AS x
+CROSS JOIN LATERAL pg_catalog.aclexplode(
+  COALESCE(t.typacl, pg_catalog.acldefault('T', t.typowner))
+) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
 JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
 WHERE t.typtype IN ('d','e','r','m','c','p','b')
@@ -456,6 +469,10 @@ Known limits / required review before any execution:
 - These SELECTs do not prove catalog visibility completeness. Missing roles,
   hidden rows, unsupported catalog families and managed objects need explicit
   capability outcomes and review; never silently turn them into empty arrays.
+- Expanded ACL queries use acldefault() when an object's ACL is NULL, so the
+  built-in default grants are represented with source_acl='hardwired_default';
+  explicit ACLs remain source_acl='object_acl'. This is still not a complete
+  privilege serializer and must be validated with PostgreSQL 17 fixtures.
 - The type query intentionally returns candidates. Generated table row types
   and other implicit types require a deterministic, reviewed inclusion rule.
 - Object identity normalization for types and unusual routines needs fixture
