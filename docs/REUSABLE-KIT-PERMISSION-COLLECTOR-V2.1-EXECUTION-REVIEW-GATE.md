@@ -43,7 +43,7 @@ The following are expressly excluded:
 - **Principals:** Confirm which named roles actually exist and are in policy scope. Missing roles are not silently skipped.
 - **Effective matrix:** Approve each expected privilege tuple and expected tuple count before running Q14–Q19. Do not use the observed grants to define the expected matrix.
 - **Catalog visibility:** Confirm whether the chosen capture role can enumerate each required family. Successful query execution alone is insufficient.
-- **Object identities:** Normalize routine overloads, types, generated row types and schema-qualified names deterministically.
+- **Object identities:** Type stable names must include schema + catalog type name; `format_type()` is display-only. Routine identity arguments from `pg_get_function_identity_arguments()` can depend on `search_path`; capture `search_path` and normalize every argument type to a schema-qualified catalog identity before creating the stable overload key. Generated row types need a reviewed inclusion rule.
 - **Privilege applicability:** Classify privileges that do not apply to a particular object kind as not-applicable/unsupported with reasons, not false denials.
 - **PostgreSQL 17 specifics:** Verify catalog columns and inquiry-function signatures against the actual 17.12 server. Any mismatch is a hard stop.
 
@@ -53,7 +53,8 @@ The file is a review draft, not a validated collector or serializer:
 
 - It contains illustrative schema and role lists.
 - It does not yet emit the complete v2.1 JSON envelope, 17 capability declarations, reviewed exclusion manifest, or policy-manifest tuple rows.
-- Type inventory includes candidate implicit/generated types and requires normalization and deduplication.
+- Type inventory includes candidate implicit/generated types and requires normalization and deduplication. The SQL now emits schema-qualified catalog type names as the provisional stable name, while formatted type text is diagnostic only.
+- Routine overload identity is not yet canonical: `pg_get_function_identity_arguments()` is retained as diagnostic text and may vary with `search_path`. The serializer must normalize argument type identities before it can produce stable cross-installation keys.
 - Relation privilege probes are broad; privilege applicability needs a policy-driven filter.
 - A successful catalog query does not prove that the capture role saw every row.
 - ACL inquiry functions are pre-RLS evidence and do not test tenant isolation or runtime row access.
