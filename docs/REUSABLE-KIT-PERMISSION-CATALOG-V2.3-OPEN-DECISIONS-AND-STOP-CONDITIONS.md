@@ -1,0 +1,98 @@
+# Mini-Mart Permission Catalog v2.3 — Open Decisions and Stop Conditions
+
+**Status:** Documentation-only decision register.  
+**Target branch:** `product-kit-foundation`  
+**Scope:** v2.3 permission-catalog identity and offline verification planning.  
+**Authority:** This register records unresolved design questions; it does not approve implementation or production changes.
+
+## 1. How to use this register
+
+Each item must be resolved with explicit evidence before the affected behavior is implemented or accepted. A proposal is not a decision. Do not silently choose a default merely to unblock coding.
+
+Decision states:
+- **Open** — evidence or agreement is missing.
+- **Proposed** — a candidate direction exists but has not been accepted.
+- **Accepted** — decision and rationale are recorded by an authorized reviewer.
+- **Deferred** — explicitly excluded from the current implementation scope.
+- **Blocked** — implementation must stop until the issue is resolved.
+
+No item in this initial register is marked accepted.
+
+## 2. Canonical identity decisions
+
+| ID | Topic | Current position | Evidence needed | State |
+|---|---|---|---|---|
+| ID-01 | Identity schema versioning | Structured typed identity is the design direction | Final schema contract, compatibility/versioning rules, and rejection behavior for unknown versions | Proposed |
+| ID-02 | Supported relation families | Candidate families are documented | Confirm supported PostgreSQL versions and catalog mapping for each family | Proposed |
+| ID-03 | Supported type families | Base, domain, enum, composite, range, multirange, pseudo, and structured arrays are documented as candidates | Verify catalog behavior and unsupported/extension-defined edge cases across supported versions | Proposed |
+| ID-04 | Array identification | `typelem` alone is insufficient; array-handler evidence is required | Confirm exact catalog fields and behavior for built-in, domain-over-array, and extension-defined types | Proposed |
+| ID-05 | Routine identity | Routine kind plus ordered input argument type identities | Confirm procedure/function/aggregate/window distinctions and treatment of polymorphic and variadic signatures | Proposed |
+| ID-06 | Parameter names | Preserve server-reported spelling where identity requires a name | Define behavior for unnamed parameters and server-version differences without inventing normalization | Open |
+| ID-07 | Column identity | Full parent relation identity plus exact column name | Confirm behavior for dropped columns, inherited columns, and partition-related catalog representations | Proposed |
+| ID-08 | Large objects | No portable logical identity is currently claimed; OID is source-local evidence | Confirm whether v2.3 reports them as source-local-only or excludes them from identity comparison | Proposed |
+| ID-09 | Unicode handling | No trimming, case folding, or Unicode normalization | Confirm accepted string domain and JCS escaping/conformance tests for non-ASCII identifiers | Proposed |
+| ID-10 | Digest contract | RFC 8785 canonical UTF-8 bytes followed by SHA-256 | Finalize identity envelope, algorithm field, digest representation, and version migration behavior | Proposed |
+
+## 3. Source and comparison scope
+
+| ID | Topic | Current position | Evidence needed | State |
+|---|---|---|---|---|
+| SRC-01 | Database identity | Distinct from capture identity | Define authoritative database identity source and lifecycle across restore/clone operations | Open |
+| SRC-02 | Capture identity | Source-local evidence; must prevent cross-capture OID confusion | Define capture creation, persistence, and comparison matching rules | Proposed |
+| SRC-03 | OID handling | OIDs are source-local join/evidence keys, not portable identity | Verify no OID leaks into portable digest inputs | Proposed |
+| SRC-04 | Comparison scope | Comparison scope must be explicit and validated | Define scope serialization and behavior when source scope differs | Open |
+| SRC-05 | Extension objects | Extension-defined catalog objects may have version-specific behavior | Define supported coverage and explicit unsupported result categories | Open |
+
+## 4. Semantic evidence kept outside identity
+
+| ID | Topic | Current position | Evidence needed | State |
+|---|---|---|---|---|
+| SEM-01 | Collation | Tracked as semantic evidence, excluded from identity | Confirm comparison/reporting semantics and whether collation changes require drift findings | Proposed |
+| SEM-02 | Variadic metadata | Tracked separately from routine identity | Define which variadic changes are semantic drift and how they appear in reports | Proposed |
+| SEM-03 | Defaults and generated expressions | Not part of the current identity digest design | Decide which properties belong in semantic comparison and define stable evidence format | Open |
+| SEM-04 | Ownership and ACLs | Separate permission evidence, not object identity | Define the boundary between identity matching and privilege comparison | Proposed |
+
+## 5. Implementation and verification gates
+
+| ID | Gate | Required before proceeding | State |
+|---|---|---|---|
+| GATE-01 | Authorization | Exact explicit approval for parser, offline tests, and pinned development dependency on `product-kit-foundation` only | Blocked |
+| GATE-02 | Dependency provenance | Verify package artifact checksum, source, and license | Open |
+| GATE-03 | JCS conformance | Upstream RFC 8785 vectors, including UTF-16 property ordering, pass | Open |
+| GATE-04 | Project vectors | Original and expanded vectors V4–V10 pass | Open |
+| GATE-05 | Negative cases | All documented rejection vectors pass | Open |
+| GATE-06 | Isolation | Tests run without network, database, Supabase credentials, or secrets | Open |
+| GATE-07 | Regression | Existing v2.2 suite remains unchanged and passes | Open |
+| GATE-08 | Diff boundary | Exact final diff stays within separately approved file allowlist | Open |
+| GATE-09 | Production boundary | No SQL, migrations, production data/configuration, merge, or deployment | Mandatory prohibition |
+
+## 6. Explicitly out of scope for the current v2.3 parser task
+
+The following are not to be bundled into the isolated canonical-identity implementation:
+- Database collector SQL or catalog queries.
+- Permission grants, revokes, role membership, ACL remediation, or default ACL changes.
+- Supabase project configuration or production data changes.
+- Application migrations or schema changes.
+- v2.2 refactoring or behavior changes.
+- CI workflow edits unless separately reviewed and explicitly approved.
+- Merge, deployment, publication, or paid infrastructure.
+
+These areas require their own design review and separate authorization.
+
+## 7. Required decision record format
+
+For each resolved item, record:
+1. Decision ID and exact question.
+2. Chosen outcome.
+3. Alternatives considered.
+4. Evidence and source versions.
+5. Compatibility and migration impact.
+6. Tests required.
+7. Reviewer and decision date.
+8. Any explicit deferral or limitation.
+
+Do not change a status to **Accepted** without the decision rationale and evidence.
+
+## 8. Current conclusion
+
+The identity model is substantially documented, but several catalog edge cases and comparison semantics remain open. The parser implementation remains blocked by the explicit approval gate. This register creates no authority to install dependencies, edit executable files, change CI, access a database, run SQL, modify Supabase, or touch production.
