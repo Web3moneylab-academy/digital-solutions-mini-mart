@@ -126,7 +126,7 @@ def audit_completeness(doc, label, errors):
         acl_by_object.setdefault(key, []).append(row)
         status, grantee, grantor = row["role_resolution_status"], row["grantee"], row["grantor"]
         if row["grantee_oid"] == 0:
-            if status != "public_grantee" or grantee not in (None, "PUBLIC"):
+            if status not in ("public_grantee", "public_grantee_grantor_unresolved") or grantee not in (None, "PUBLIC"):
                 errors.append(f"{label}: grantee OID 0 must be represented as PUBLIC: {key!r}")
         else:
             if status == "public_grantee":
@@ -139,6 +139,10 @@ def audit_completeness(doc, label, errors):
             errors.append(f"{label}: missing grantor name must be marked unresolved: {key!r}")
         if grantor is not None and status in ("grantor_unresolved", "both_unresolved", "public_grantee_grantor_unresolved"):
             errors.append(f"{label}: resolved grantor name conflicts with unresolved status: {key!r}")
+        if row["grantee_oid"] == 0 and grantor is None and status != "public_grantee_grantor_unresolved":
+            errors.append(f"{label}: PUBLIC grantee with unresolved grantor requires distinct combined status: {key!r}")
+        if row["grantee_oid"] == 0 and grantor is not None and status != "public_grantee":
+            errors.append(f"{label}: PUBLIC grantee with resolved grantor must use public_grantee status: {key!r}")
         if status == "public_grantee_grantor_unresolved" and row["grantee_oid"] != 0:
             errors.append(f"{label}: public_grantee_grantor_unresolved requires grantee OID 0: {key!r}")
         if status == "resolved" and (grantee is None or grantor is None):
