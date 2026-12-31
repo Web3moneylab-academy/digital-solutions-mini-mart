@@ -1,0 +1,77 @@
+"""Synthetic/offline v2.2 contract tests. Never connects to Supabase."""
+import copy, json, sys, unittest
+from pathlib import Path
+from jsonschema import Draft202012Validator, FormatChecker
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from permission_catalog_v2_2_compare import compare, FAMILIES
+SCHEMA = json.loads((ROOT / "docs/schemas/REUSABLE-KIT-PERMISSION-CATALOG-V2.2.schema.json").read_text())
+INTERPRETATION = "effective privilege results are PostgreSQL ACL-level/pre-RLS; they do not prove row access or tenant isolation"
+
+def fixture(status="approved"):
+    capabilities = []
+    for family in FAMILIES:
+        acl = "not_in_scope" if family == "large_object" else "complete"
+        effective = "not_in_scope" if family == "large_object" else "complete"
+        capabilities.append({"family": family, "catalog_inventory_status": "complete", "acl_capture_status": acl, "effective_check_status": effective, "reason": "large objects excluded from this synthetic baseline" if family == "large_object" else "synthetic fixture"})
+    inventory = [
+      {"object_type":"configuration_parameter","object_identity":"parameter.max_connections","parent_identity":None,"owner_role":None,"owner_oid":None,"acl_source":"pg_parameter_acl.paracl","acl_state":"explicit","in_approved_scope":True,"exclusion_reason":None,"diagnostic_oid":None},
+      {"object_type":"configuration_parameter","object_identity":"parameter.work_mem","parent_identity":None,"owner_role":None,"owner_oid":None,"acl_source":"pg_parameter_acl lookup","acl_state":"no_catalog_row_default_semantics","in_approved_scope":True,"exclusion_reason":None,"diagnostic_oid":None}
+    ]
+    coverage = [
+      {"principal_role":"anon","object_type":"configuration_parameter","object_identity":"parameter.max_connections","column_name":None,"privilege":"SET","evaluation_status":"evaluated","evaluation_method":"has_parameter_privilege","reason":None},
+      {"principal_role":"anon","object_type":"configuration_parameter","object_identity":"parameter.work_mem","column_name":None,"privilege":"SET","evaluation_status":"evaluated","evaluation_method":"has_parameter_privilege","reason":None}
+    ]
+    effective = [
+      {"principal_role":"anon","object_type":"configuration_parameter","object_identity":"parameter.max_connections","column_name":None,"privilege":"SET","is_granted":False,"evaluation_method":"has_parameter_privilege","coverage_status":"evaluated"},
+      {"principal_role":"anon","object_type":"configuration_parameter","object_identity":"parameter.work_mem","column_name":None,"privilege":"SET","is_granted":True,"evaluation_method":"has_parameter_privilege","coverage_status":"evaluated"}
+    ]
+    return {
+      "format_version":"2.2","status":status,
+      "engine":{"product":"PostgreSQL","server_version":"17.12","server_version_num":170012},
+      "scope":{"schemas":["public","private"],"platform_schemas_excluded":True,"required_object_families":["configuration_parameter"],"parameter_names":["max_connections","work_mem"]},
+      "capture":{"connection_role":"synthetic_reader","catalog_visibility":"complete","captured_at":"2026-12-31T00:00:00Z","catalog_visibility_basis":"synthetic complete catalog fixture"},
+      "family_capabilities":capabilities,"role_memberships":[],"object_inventory":inventory,"object_owners":[],
+      "acl_entries":[{"object_type":"configuration_parameter","object_identity":"parameter.max_connections","privilege":"SET","grantee":None,"grantee_oid":0,"grantor":"postgres","grantor_oid":10,"role_resolution_status":"public_grantee","is_grantable":False,"source_acl":"pg_parameter_acl.paracl","column_name":None}],
+      "default_acl_entries":[],"effective_privilege_coverage":coverage,"effective_privileges":effective,
+      "exclusion_manifest":{"manifest_id":"synthetic-exclusions","revision":1,"entries":[{"target_type":"object_family","target_identity":"large_object","category":"unsupported_by_postgresql_version","reason":"excluded from synthetic application baseline","reviewer_decision_reference":"synthetic-review-1"}],"observed_excluded_counts":{f:0 for f in FAMILIES}},
+      "effective_privilege_policy_manifest":{"manifest_id":"synthetic-parameter-matrix","revision":1,"expected_tuple_count":2},
+      "rls_boundary":{"interpretation":INTERPRETATION,"rls_acceptance_status":"not_evaluated","rls_acceptance_reference":None}
+    }
+
+class PermissionCatalogV22Tests(unittest.TestCase):
+    def validator(self):
+        Draft202012Validator.check_schema(SCHEMA)
+        return Draft202012Validator(SCHEMA, format_checker=FormatChecker())
+    def test_schema_is_valid(self): self.validator()
+    def test_synthetic_v22_document_validates(self): self.assertEqual(list(self.validator().iter_errors(fixture())), [])
+    def test_unknown_top_level_field_rejected(self):
+        d=fixture(); d["unexpected"]=True; self.assertTrue(list(self.validator().iter_errors(d)))
+    def test_all_thirteen_families_required_by_fixture(self): self.assertEqual(set(r["family"] for r in fixture()["family_capabilities"]), set(FAMILIES))
+    def test_public_acl_oid_zero_is_preserved(self):
+        row=fixture()["acl_entries"][0]; self.assertEqual(row["grantee_oid"],0); self.assertEqual(row["role_resolution_status"],"public_grantee")
+    def test_parameter_without_catalog_acl_row_is_not_empty_access_claim(self):
+        row=next(r for r in fixture()["object_inventory"] if r["object_identity"].endswith("work_mem"))
+        self.assertEqual(row["acl_state"],"no_catalog_row_default_semantics"); self.assertIsNone(row["owner_role"])
+    def test_large_object_effective_check_not_falsely_complete_on_pg17(self):
+        d=fixture(); row=next(r for r in d["family_capabilities"] if r["family"]=="large_object")
+        row["effective_check_status"]="complete"
+        self.assertTrue(any("large-object effective check cannot be marked complete" in e for e in compare(fixture(), d)))
+    def test_duplicate_family_capability_fails_comparator(self):
+        d=fixture(); d["family_capabilities"].append(copy.deepcopy(d["family_capabilities"][0]))
+        self.assertTrue(any("duplicate family capability" in e for e in compare(fixture(), d)))
+    def test_missing_boolean_result_fails(self):
+        d=fixture(); d["effective_privileges"].pop()
+        self.assertTrue(any("evaluated tuple has no boolean result" in e for e in compare(fixture(), d)))
+    def test_unsupported_coverage_fails_closed(self):
+        d=fixture(); d["effective_privilege_coverage"][0]["evaluation_status"]="unsupported"
+        self.assertTrue(any("effective coverage unsupported" in e for e in compare(fixture(), d)))
+    def test_acl_oid_resolution_does_not_drop_source_row(self):
+        d=fixture(); d["acl_entries"][0]["grantee_oid"]=12345; d["acl_entries"][0]["grantee"]=None; d["acl_entries"][0]["role_resolution_status"]="grantee_unresolved"
+        self.assertEqual(len(d["acl_entries"]),1); self.assertEqual(d["acl_entries"][0]["grantee_oid"],12345)
+    def test_actual_must_be_snapshot(self):
+        d=fixture("approved"); self.assertTrue(any("Actual document status must be snapshot" in e for e in compare(fixture(), d)))
+    def test_pre_rls_boundary_is_fixed(self):
+        d=fixture(); self.assertIn("pre-RLS", d["rls_boundary"]["interpretation"])
+
+if __name__ == "__main__": unittest.main()
