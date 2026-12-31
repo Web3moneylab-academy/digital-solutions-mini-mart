@@ -94,8 +94,12 @@ class PermissionCatalogV22Tests(unittest.TestCase):
         self.assertTrue(any("configuration parameter inventory must not invent an owner" in e for e in compare(d, d)))
     def test_public_grantee_with_unresolved_grantor_has_distinct_status(self):
         d=fixture(); row=d["acl_entries"][0]; row["grantor"]=None
+        row["role_resolution_status"]="public_grantee_grantor_unresolved"
+        errors=compare(d, d)
+        self.assertFalse(any("missing grantor name must be marked unresolved" in e for e in errors))
+        self.assertFalse(any("grantee OID 0 must be represented as PUBLIC" in e for e in errors))
         row["role_resolution_status"]="public_grantee"
-        self.assertTrue(any("missing grantor name must be marked unresolved" in e for e in compare(d, d)))
+        self.assertTrue(any("PUBLIC grantee with unresolved grantor requires distinct combined status" in e for e in compare(d, d)))
     def test_unresolved_acl_grantee_preserves_raw_oid_and_validates(self):
         d=fixture(); row=d["acl_entries"][0]
         row["grantee_oid"]=12345; row["grantee"]=None
