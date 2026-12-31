@@ -1,0 +1,472 @@
+/*
+Mini-Mart permission catalog v2.1 — PostgreSQL 17 read-only collector proposal
+STATUS: REVIEW ONLY. NOT APPROVED FOR EXECUTION.
+
+This file contains SELECT statements only. It is not a complete serializer and
+does not assert that the executing role can see every catalog row. Do not run
+against production or the disposable project without separate explicit approval.
+
+Before any future execution:
+  1. Confirm server_version_num is PostgreSQL 17.
+  2. Review and approve the schema scope, principal list, privilege matrix and
+     platform/extension exclusion manifest.
+  3. Confirm the capture role and catalog visibility expectations.
+  4. Treat any visibility uncertainty as incomplete, never as an empty result.
+  5. Preserve outputs as a snapshot; do not convert it to an approved baseline
+     without independent human review.
+
+The provisional scope below is public/private solely as an example. It must be
+reconciled with the approved v2.1 scope before execution.
+*/
+
+-- Q0. Engine and capture identity. A mismatch is a hard stop for the operator.
+SELECT
+  current_setting('server_version') AS server_version,
+  current_setting('server_version_num')::integer AS server_version_num,
+  current_user AS connection_role,
+  current_database() AS database_name,
+  statement_timestamp() AS captured_at;
+
+-- Q1. Visible roles. pg_roles is used; do not query pg_authid/rolpassword.
+SELECT
+  r.rolname AS role_name,
+  r.rolcanlogin,
+  r.rolsuper,
+  r.rolinherit,
+  r.rolcreaterole,
+  r.rolcreatedb,
+  r.rolreplication,
+  r.rolbypassrls,
+  r.rolconnlimit,
+  r.rolvaliduntil
+FROM pg_catalog.pg_roles AS r
+ORDER BY r.rolname;
+
+-- Q2. Role membership edges and all PostgreSQL 17 option flags.
+-- A successful query does not itself prove complete membership visibility.
+SELECT
+  granted.rolname AS granted_role,
+  member.rolname AS member_role,
+  grantor.rolname AS grantor_role,
+  m.admin_option,
+  m.inherit_option,
+  m.set_option
+FROM pg_catalog.pg_auth_members AS m
+JOIN pg_catalog.pg_roles AS granted ON granted.oid = m.roleid
+JOIN pg_catalog.pg_roles AS member ON member.oid = m.member
+JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = m.grantor
+ORDER BY granted.rolname, member.rolname, grantor.rolname;
+
+-- Q3. Schema inventory and raw ACL provenance.
+SELECT
+  n.nspname AS schema_name,
+  owner_role.rolname AS owner_role,
+  n.nspacl IS NULL AS acl_is_null_default,
+  CASE WHEN n.nspacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
+  n.nspacl::text AS raw_acl
+FROM pg_catalog.pg_namespace AS n
+JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = n.nspowner
+ORDER BY n.nspname;
+
+-- Q4. Relation inventory: tables, partitioned tables, views, materialized
+-- views, foreign tables and sequences. Indexes are not independent grantable
+-- relation objects. Keep relkind so unlike object types are not conflated.
+SELECT
+  n.nspname AS schema_name,
+  c.relname AS object_name,
+  c.relkind,
+  CASE c.relkind
+    WHEN 'r' THEN 'table'
+    WHEN 'p' THEN 'partitioned_table'
+    WHEN 'v' THEN 'view'
+    WHEN 'm' THEN 'materialized_view'
+    WHEN 'f' THEN 'foreign_table'
+    WHEN 'S' THEN 'sequence'
+    ELSE 'other_relation'
+  END AS object_family,
+  owner_role.rolname AS owner_role,
+  c.relacl IS NULL AS acl_is_null_default,
+  CASE WHEN c.relacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
+  c.relacl::text AS raw_acl,
+  c.oid AS diagnostic_oid,
+  format('%I.%I', n.nspname, c.relname) AS quoted_identity
+FROM pg_catalog.pg_class AS c
+JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = c.relowner
+WHERE c.relkind IN ('r','p','v','m','f','S')
+ORDER BY n.nspname, c.relname, c.relkind;
+
+-- Q5. Live user-column inventory, including columns with NULL ACLs.
+-- Table-level grants and column-level ACLs are separate evidence.
+SELECT
+  n.nspname AS schema_name,
+  c.relname AS relation_name,
+  a.attname AS column_name,
+  owner_role.rolname AS relation_owner,
+  a.attacl IS NULL AS acl_is_null_default,
+  CASE WHEN a.attacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
+  a.attacl::text AS raw_acl,
+  c.oid AS parent_diagnostic_oid,
+  format('%I.%I.%I', n.nspname, c.relname, a.attname) AS quoted_identity,
+  format('%I.%I', n.nspname, c.relname) AS parent_identity
+FROM pg_catalog.pg_attribute AS a
+JOIN pg_catalog.pg_class AS c ON c.oid = a.attrelid
+JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = c.relowner
+WHERE c.relkind IN ('r','p','v','m','f')
+  AND a.attnum > 0
+  AND NOT a.attisdropped
+ORDER BY n.nspname, c.relname, a.attnum;
+
+-- Q6. Routine inventory, overload-safe identity, ownership and ACL provenance.
+SELECT
+  n.nspname AS schema_name,
+  p.proname AS routine_name,
+  p.prokind,
+  pg_catalog.pg_get_function_identity_arguments(p.oid) AS identity_arguments,
+  owner_role.rolname AS owner_role,
+  p.proacl IS NULL AS acl_is_null_default,
+  CASE WHEN p.proacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
+  p.proacl::text AS raw_acl,
+  p.oid AS diagnostic_oid,
+  format('%I.%I(%s)', n.nspname, p.proname,
+         pg_catalog.pg_get_function_identity_arguments(p.oid)) AS quoted_identity
+FROM pg_catalog.pg_proc AS p
+JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = p.proowner
+ORDER BY n.nspname, p.proname, identity_arguments;
+
+-- Q7. Type inventory. Composite row types tied to table-like relations need
+-- explicit normalization/deduplication against Q4 before serialization.
+SELECT
+  n.nspname AS schema_name,
+  t.typname AS type_name,
+  t.typtype,
+  t.typcategory,
+  owner_role.rolname AS owner_role,
+  t.typacl IS NULL AS acl_is_null_default,
+  CASE WHEN t.typacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
+  t.typacl::text AS raw_acl,
+  t.oid AS diagnostic_oid,
+  pg_catalog.format_type(t.oid, NULL) AS formatted_type
+FROM pg_catalog.pg_type AS t
+JOIN pg_catalog.pg_namespace AS n ON n.oid = t.typnamespace
+JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = t.typowner
+WHERE t.typtype IN ('d','e','r','m','c','p','b')
+ORDER BY n.nspname, t.typname;
+
+-- Q8. Expanded schema ACL entries. grantee OID 0 is PUBLIC.
+SELECT
+  n.nspname AS object_identity,
+  'schema' AS object_type,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  grantor.rolname AS grantor,
+  x.privilege_type AS privilege,
+  x.is_grantable,
+  'object_acl' AS source_acl,
+  NULL::text AS column_name
+FROM pg_catalog.pg_namespace AS n
+CROSS JOIN LATERAL pg_catalog.aclexplode(n.nspacl) AS x
+LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
+JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+ORDER BY n.nspname, grantee, grantor, privilege;
+
+-- Q9. Expanded relation/sequence ACL entries.
+SELECT
+  format('%I.%I', n.nspname, c.relname) AS object_identity,
+  CASE WHEN c.relkind = 'S' THEN 'sequence' ELSE 'relation' END AS object_type,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  grantor.rolname AS grantor,
+  x.privilege_type AS privilege,
+  x.is_grantable,
+  'object_acl' AS source_acl,
+  NULL::text AS column_name
+FROM pg_catalog.pg_class AS c
+JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+CROSS JOIN LATERAL pg_catalog.aclexplode(c.relacl) AS x
+LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
+JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+WHERE c.relkind IN ('r','p','v','m','f','S')
+ORDER BY n.nspname, c.relname, grantee, grantor, privilege;
+
+-- Q10. Expanded column ACL entries.
+SELECT
+  format('%I.%I.%I', n.nspname, c.relname, a.attname) AS object_identity,
+  'column' AS object_type,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  grantor.rolname AS grantor,
+  x.privilege_type AS privilege,
+  x.is_grantable,
+  'object_acl' AS source_acl,
+  a.attname AS column_name
+FROM pg_catalog.pg_attribute AS a
+JOIN pg_catalog.pg_class AS c ON c.oid = a.attrelid
+JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+CROSS JOIN LATERAL pg_catalog.aclexplode(a.attacl) AS x
+LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
+JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+WHERE c.relkind IN ('r','p','v','m','f')
+  AND a.attnum > 0 AND NOT a.attisdropped
+ORDER BY n.nspname, c.relname, a.attnum, grantee, grantor, privilege;
+
+-- Q11. Expanded routine ACL entries.
+SELECT
+  format('%I.%I(%s)', n.nspname, p.proname,
+         pg_catalog.pg_get_function_identity_arguments(p.oid)) AS object_identity,
+  'routine' AS object_type,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  grantor.rolname AS grantor,
+  x.privilege_type AS privilege,
+  x.is_grantable,
+  'object_acl' AS source_acl,
+  NULL::text AS column_name
+FROM pg_catalog.pg_proc AS p
+JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+CROSS JOIN LATERAL pg_catalog.aclexplode(p.proacl) AS x
+LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
+JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+ORDER BY n.nspname, p.proname, object_identity, grantee, grantor, privilege;
+
+-- Q12. Expanded type ACL entries.
+SELECT
+  pg_catalog.format_type(t.oid, NULL) AS object_identity,
+  'type' AS object_type,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  grantor.rolname AS grantor,
+  x.privilege_type AS privilege,
+  x.is_grantable,
+  'object_acl' AS source_acl,
+  NULL::text AS column_name
+FROM pg_catalog.pg_type AS t
+JOIN pg_catalog.pg_namespace AS n ON n.oid = t.typnamespace
+CROSS JOIN LATERAL pg_catalog.aclexplode(t.typacl) AS x
+LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
+JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+WHERE t.typtype IN ('d','e','r','m','c','p','b')
+ORDER BY n.nspname, t.typname, grantee, grantor, privilege;
+
+-- Q13. Default ACLs. Preserve creator role and global vs per-schema scope.
+-- These are future-object defaults, not current object ACLs.
+SELECT
+  creator.rolname AS creating_role,
+  CASE WHEN d.defaclnamespace = 0 THEN NULL ELSE n.nspname END AS schema_name,
+  d.defaclnamespace = 0 AS global_scope,
+  CASE d.defaclobjtype
+    WHEN 'r' THEN 'relation'
+    WHEN 'S' THEN 'sequence'
+    WHEN 'f' THEN 'routine'
+    WHEN 'T' THEN 'type'
+    WHEN 'n' THEN 'schema'
+    ELSE 'unknown'
+  END AS object_type,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  grantor.rolname AS grantor,
+  x.privilege_type AS privilege,
+  x.is_grantable
+FROM pg_catalog.pg_default_acl AS d
+JOIN pg_catalog.pg_roles AS creator ON creator.oid = d.defaclrole
+LEFT JOIN pg_catalog.pg_namespace AS n ON n.oid = d.defaclnamespace
+CROSS JOIN LATERAL pg_catalog.aclexplode(d.defaclacl) AS x
+LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
+JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+ORDER BY creator.rolname, schema_name, object_type, grantee, grantor, privilege;
+
+-- Q14. Effective privilege probes for named principals on schemas.
+-- This is only a candidate probe set. The approved policy manifest must
+-- define exact principal/object/privilege tuples and expected_tuple_count.
+WITH principals(role_name) AS (
+  VALUES ('anon'), ('authenticated'), ('service_role'), ('postgres')
+),
+schema_privileges(privilege) AS (
+  VALUES ('USAGE'), ('CREATE')
+),
+target_schemas AS (
+  SELECT n.oid, n.nspname
+  FROM pg_catalog.pg_namespace AS n
+  WHERE n.nspname IN ('public','private')
+)
+SELECT
+  p.role_name AS principal_role,
+  s.nspname AS object_identity,
+  'schema' AS object_type,
+  sp.privilege,
+  CASE WHEN r.oid IS NULL THEN 'unobservable_or_missing_principal'
+       ELSE 'evaluated' END AS evaluation_status,
+  CASE WHEN r.oid IS NULL THEN NULL
+       ELSE pg_catalog.has_schema_privilege(r.oid, s.oid, sp.privilege) END AS is_granted,
+  'has_schema_privilege' AS evaluation_method
+FROM principals AS p
+CROSS JOIN target_schemas AS s
+CROSS JOIN schema_privileges AS sp
+LEFT JOIN pg_catalog.pg_roles AS r ON r.rolname = p.role_name
+ORDER BY p.role_name, s.nspname, sp.privilege;
+
+-- Q15. Effective relation privilege probes. The policy manifest must decide
+-- which object kinds and privileges are relevant; do not treat this broad
+-- candidate set as an approved matrix.
+WITH principals(role_name) AS (
+  VALUES ('anon'), ('authenticated'), ('service_role'), ('postgres')
+),
+relation_privileges(privilege) AS (
+  VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
+         ('TRUNCATE'), ('REFERENCES'), ('TRIGGER'), ('MAINTAIN')
+),
+targets AS (
+  SELECT c.oid, n.nspname, c.relname, c.relkind
+  FROM pg_catalog.pg_class AS c
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+  WHERE c.relkind IN ('r','p','v','m','f')
+    AND n.nspname IN ('public','private')
+)
+SELECT
+  p.role_name AS principal_role,
+  format('%I.%I', t.nspname, t.relname) AS object_identity,
+  'relation' AS object_type,
+  rp.privilege,
+  CASE WHEN r.oid IS NULL THEN 'unobservable_or_missing_principal'
+       ELSE 'evaluated' END AS evaluation_status,
+  CASE WHEN r.oid IS NULL THEN NULL
+       ELSE pg_catalog.has_table_privilege(r.oid, t.oid, rp.privilege) END AS is_granted,
+  'has_table_privilege' AS evaluation_method
+FROM principals AS p
+CROSS JOIN targets AS t
+CROSS JOIN relation_privileges AS rp
+LEFT JOIN pg_catalog.pg_roles AS r ON r.rolname = p.role_name
+ORDER BY p.role_name, object_identity, rp.privilege;
+
+-- Q16. Effective column privilege probes. Do not infer these from Q15.
+WITH principals(role_name) AS (
+  VALUES ('anon'), ('authenticated'), ('service_role'), ('postgres')
+),
+column_privileges(privilege) AS (
+  VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('REFERENCES')
+),
+targets AS (
+  SELECT c.oid AS relation_oid, n.nspname, c.relname, a.attnum, a.attname
+  FROM pg_catalog.pg_attribute AS a
+  JOIN pg_catalog.pg_class AS c ON c.oid = a.attrelid
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+  WHERE c.relkind IN ('r','p','v','m','f')
+    AND n.nspname IN ('public','private')
+    AND a.attnum > 0 AND NOT a.attisdropped
+)
+SELECT
+  p.role_name AS principal_role,
+  format('%I.%I.%I', t.nspname, t.relname, t.attname) AS object_identity,
+  'column' AS object_type,
+  t.attname AS column_name,
+  cp.privilege,
+  CASE WHEN r.oid IS NULL THEN 'unobservable_or_missing_principal'
+       ELSE 'evaluated' END AS evaluation_status,
+  CASE WHEN r.oid IS NULL THEN NULL
+       ELSE pg_catalog.has_column_privilege(r.oid, t.relation_oid, t.attnum, cp.privilege) END AS is_granted,
+  'has_column_privilege' AS evaluation_method
+FROM principals AS p
+CROSS JOIN targets AS t
+CROSS JOIN column_privileges AS cp
+LEFT JOIN pg_catalog.pg_roles AS r ON r.rolname = p.role_name
+ORDER BY p.role_name, object_identity, cp.privilege;
+
+-- Q17. Effective sequence privilege probes.
+WITH principals(role_name) AS (
+  VALUES ('anon'), ('authenticated'), ('service_role'), ('postgres')
+),
+sequence_privileges(privilege) AS (
+  VALUES ('USAGE'), ('SELECT'), ('UPDATE')
+),
+targets AS (
+  SELECT c.oid, n.nspname, c.relname
+  FROM pg_catalog.pg_class AS c
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
+  WHERE c.relkind = 'S' AND n.nspname IN ('public','private')
+)
+SELECT
+  p.role_name AS principal_role,
+  format('%I.%I', t.nspname, t.relname) AS object_identity,
+  'sequence' AS object_type,
+  sp.privilege,
+  CASE WHEN r.oid IS NULL THEN 'unobservable_or_missing_principal'
+       ELSE 'evaluated' END AS evaluation_status,
+  CASE WHEN r.oid IS NULL THEN NULL
+       ELSE pg_catalog.has_sequence_privilege(r.oid, t.oid, sp.privilege) END AS is_granted,
+  'has_sequence_privilege' AS evaluation_method
+FROM principals AS p
+CROSS JOIN targets AS t
+CROSS JOIN sequence_privileges AS sp
+LEFT JOIN pg_catalog.pg_roles AS r ON r.rolname = p.role_name
+ORDER BY p.role_name, object_identity, sp.privilege;
+
+-- Q18. Effective routine EXECUTE probes. Procedures and overloaded routines
+-- remain distinct by identity arguments.
+WITH principals(role_name) AS (
+  VALUES ('anon'), ('authenticated'), ('service_role'), ('postgres')
+),
+targets AS (
+  SELECT p.oid, n.nspname, p.proname,
+         pg_catalog.pg_get_function_identity_arguments(p.oid) AS identity_arguments
+  FROM pg_catalog.pg_proc AS p
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+  WHERE n.nspname IN ('public','private')
+)
+SELECT
+  p.role_name AS principal_role,
+  format('%I.%I(%s)', t.nspname, t.proname, t.identity_arguments) AS object_identity,
+  'routine' AS object_type,
+  'EXECUTE' AS privilege,
+  CASE WHEN r.oid IS NULL THEN 'unobservable_or_missing_principal'
+       ELSE 'evaluated' END AS evaluation_status,
+  CASE WHEN r.oid IS NULL THEN NULL
+       ELSE pg_catalog.has_function_privilege(r.oid, t.oid, 'EXECUTE') END AS is_granted,
+  'has_function_privilege' AS evaluation_method
+FROM principals AS p
+CROSS JOIN targets AS t
+LEFT JOIN pg_catalog.pg_roles AS r ON r.rolname = p.role_name
+ORDER BY p.role_name, object_identity;
+
+-- Q19. Effective type USAGE probes. Filter and deduplicate generated row
+-- types before mapping to the final approved type inventory.
+WITH principals(role_name) AS (
+  VALUES ('anon'), ('authenticated'), ('service_role'), ('postgres')
+),
+targets AS (
+  SELECT t.oid, n.nspname, t.typname
+  FROM pg_catalog.pg_type AS t
+  JOIN pg_catalog.pg_namespace AS n ON n.oid = t.typnamespace
+  WHERE n.nspname IN ('public','private')
+    AND t.typtype IN ('d','e','r','m','c','p','b')
+)
+SELECT
+  p.role_name AS principal_role,
+  pg_catalog.format_type(t.oid, NULL) AS object_identity,
+  'type' AS object_type,
+  'USAGE' AS privilege,
+  CASE WHEN r.oid IS NULL THEN 'unobservable_or_missing_principal'
+       ELSE 'evaluated' END AS evaluation_status,
+  CASE WHEN r.oid IS NULL THEN NULL
+       ELSE pg_catalog.has_type_privilege(r.oid, t.oid, 'USAGE') END AS is_granted,
+  'has_type_privilege' AS evaluation_method
+FROM principals AS p
+CROSS JOIN targets AS t
+LEFT JOIN pg_catalog.pg_roles AS r ON r.rolname = p.role_name
+ORDER BY p.role_name, object_identity;
+
+/*
+Known limits / required review before any execution:
+- The provisional schema/principal/privilege lists are not an approved policy.
+- These SELECTs do not prove catalog visibility completeness. Missing roles,
+  hidden rows, unsupported catalog families and managed objects need explicit
+  capability outcomes and review; never silently turn them into empty arrays.
+- The type query intentionally returns candidates. Generated table row types
+  and other implicit types require a deterministic, reviewed inclusion rule.
+- Object identity normalization for types and unusual routines needs fixture
+  coverage before serialization.
+- The broad relation privilege probe includes privileges not meaningful for
+  every relation kind; unsupported combinations must be classified, not
+  converted into false denials.
+- PostgreSQL ACL checks are pre-RLS. They do not prove tenant isolation,
+  policy correctness, SECURITY DEFINER safety or Data API exposure.
+- pg_default_acl rows are future-object defaults only. A NULL object ACL means
+  hard-wired defaults for that object; it does not mean current pg_default_acl
+  rows are retroactively applied.
+- No approved v2.1 expected manifest or serializer is included here.
+*/
