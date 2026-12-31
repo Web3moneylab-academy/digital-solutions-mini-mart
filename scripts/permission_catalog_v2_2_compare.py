@@ -61,6 +61,11 @@ def audit_completeness(doc, label, errors):
             errors.append(f"{label}: {family} ACL capture is {row['acl_capture_status']}")
         if row["effective_check_status"] not in ("complete", "not_applicable", "not_in_scope"):
             errors.append(f"{label}: {family} effective check is {row['effective_check_status']}")
+    exclusion_rows = doc.get("exclusion_manifest", {}).get("entries", [])
+    for family, row in by_family.items():
+        if row["acl_capture_status"] == "not_in_scope" or row["effective_check_status"] == "not_in_scope":
+            if not any(e["target_type"] == "object_family" and e["target_identity"] == family for e in exclusion_rows):
+                errors.append(f"{label}: {family} marked not_in_scope without a family-level exclusion decision")
     inventory = doc.get("object_inventory", [])
     inv_keys = set()
     for row in inventory:
@@ -122,6 +127,7 @@ def compare(expected, actual):
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     validate(expected, "expected", validator, errors)
     validate(actual, "actual", validator, errors)
+    if errors: return errors
     if expected.get("status") != "approved": errors.append("Expected document status must be approved")
     if actual.get("status") != "snapshot": errors.append("Actual document status must be snapshot")
     if expected.get("format_version") != "2.2" or actual.get("format_version") != "2.2": errors.append("Both documents must use format_version 2.2")
