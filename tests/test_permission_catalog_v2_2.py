@@ -130,6 +130,19 @@ class PermissionCatalogV22Tests(unittest.TestCase):
         d["exclusion_manifest"]["observed_excluded_counts"]["relation"]=1
         d["exclusion_manifest"]["entries"].append({"target_type":"object","target_identity":"public.sample","category":"outside_approved_application_scope","reason":"synthetic excluded object","reviewer_decision_reference":"synthetic-review-3"})
         self.assertTrue(any("owner evidence scope flag differs from inventory" in e for e in compare(d, d)))
+    def test_default_acl_rejects_public_as_creating_role_or_grantor(self):
+        base={"creating_role":"postgres","creating_role_oid":10,"schema_name":None,"object_type":"relation","grantee":"PUBLIC","grantee_oid":0,"privilege":"SELECT","grantor":"postgres","grantor_oid":10,"is_grantable":False,"global_scope":True}
+        for field in ("creating_role_oid","grantor_oid"):
+            d=fixture(); row=copy.deepcopy(base); row[field]=0; d["default_acl_entries"]=[row]
+            self.assertTrue(any("cannot represent PUBLIC" in e or "must be a real role OID" in e for e in compare(d, d)))
+    def test_default_acl_public_grantee_and_scope_are_consistent(self):
+        base={"creating_role":"postgres","creating_role_oid":10,"schema_name":None,"object_type":"relation","grantee":"PUBLIC","grantee_oid":0,"privilege":"SELECT","grantor":"postgres","grantor_oid":10,"is_grantable":False,"global_scope":True}
+        d=fixture(); row=copy.deepcopy(base); row["grantee_oid"]=123; d["default_acl_entries"]=[row]
+        self.assertTrue(any("PUBLIC name requires grantee OID 0" in e for e in compare(d, d)))
+        d=fixture(); row=copy.deepcopy(base); row["global_scope"]=False; d["default_acl_entries"]=[row]
+        self.assertTrue(any("schema-scoped default ACL requires a schema name" in e for e in compare(d, d)))
+        d=fixture(); row=copy.deepcopy(base); row["schema_name"]="public"; d["default_acl_entries"]=[row]
+        self.assertTrue(any("global default ACL must not name a schema" in e for e in compare(d, d)))
     def test_effective_result_method_must_match_coverage(self):
         d=fixture(); d["effective_privileges"][0]["evaluation_method"]="different_method"
         self.assertTrue(any("effective result method differs from coverage method" in e for e in compare(d, d)))
