@@ -23,4 +23,4 @@ The v2.1 schema and comparator are synthetic/offline only. Tests must not connec
 | KEY-01 | Duplicate normalized identity | Fail closed |
 | KEY-02 | OID-only change | Stable logical identity remains unchanged |
 
-The tests also verify strict schema validation, missing sections, unknown fields, comparator mismatches, and unchanged v2 compatibility. No test result certifies a live database or tenant isolation.
+The tests also verify strict schema validation, missing sections, unknown fields, comparator mismatches, approved policy tuple counts, diagnostic OID stability, and unchanged v2 compatibility. No test result certifies a live database or tenant isolation.
