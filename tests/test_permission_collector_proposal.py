@@ -95,6 +95,16 @@ class CollectorProposalStaticTests(unittest.TestCase):
         self.assertIn("must be normalized from", self.source)
         self.assertIn("NOT yet the canonical cross-installation routine identity", self.source)
 
+    def test_role_name_resolution_never_drops_catalog_or_acl_rows(self):
+        self.assertIn("LEFT JOIN pg_catalog.pg_roles AS owner_role", self.source)
+        self.assertIn("LEFT JOIN pg_catalog.pg_roles AS grantor", self.source)
+        self.assertIn("LEFT JOIN pg_catalog.pg_roles AS creator", self.source)
+        self.assertIn("x.grantee AS grantee_oid", self.source)
+        self.assertIn("x.grantor AS grantor_oid", self.source)
+        self.assertIn("role_resolution_status", self.source)
+        self.assertNotIn("\\nJOIN pg_catalog.pg_roles AS owner_role", self.source)
+        self.assertNotIn("\\nJOIN pg_catalog.pg_roles AS grantor", self.source)
+
     def test_type_probe_uses_declared_target_alias(self):
         q19 = self.source.split("-- Q19.", 1)[1].split("Known limits", 1)[0]
         self.assertIn("format('%I.%I', t.nspname, t.typname) AS object_identity", q19)
