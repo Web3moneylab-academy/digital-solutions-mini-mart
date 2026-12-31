@@ -89,6 +89,18 @@ class PermissionCatalogV22Tests(unittest.TestCase):
     def test_acl_role_resolution_status_must_match_names(self):
         d=fixture(); d["acl_entries"][0]["role_resolution_status"]="grantee_unresolved"
         self.assertTrue(any("resolved grantee name conflicts with unresolved status" in e for e in compare(d, d)))
+    def test_parameter_inventory_cannot_claim_an_owner_oid(self):
+        d=fixture(); d["object_inventory"][0]["owner_oid"]=10
+        self.assertTrue(any("configuration parameter inventory must not invent an owner" in e for e in compare(d, d)))
+    def test_public_grantee_with_unresolved_grantor_has_distinct_status(self):
+        d=fixture(); row=d["acl_entries"][0]; row["grantor"]=None
+        row["role_resolution_status"]="public_grantee"
+        self.assertTrue(any("missing grantor name must be marked unresolved" in e for e in compare(d, d)))
+    def test_unresolved_acl_grantee_preserves_raw_oid_and_validates(self):
+        d=fixture(); row=d["acl_entries"][0]
+        row["grantee_oid"]=12345; row["grantee"]=None
+        row["role_resolution_status"]="grantee_unresolved"
+        self.assertFalse(any("missing grantee name must be marked unresolved" in e for e in compare(d, d)))
     def test_effective_result_method_must_match_coverage(self):
         d=fixture(); d["effective_privileges"][0]["evaluation_method"]="different_method"
         self.assertTrue(any("effective result method differs from coverage method" in e for e in compare(d, d)))
