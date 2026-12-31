@@ -12,9 +12,9 @@ CAPS=("schema_acl","relation_acl","column_acl","sequence_privileges","routine_ac
 def fixture(status="approved"):
     caps={k:{"status":"complete","reason":"synthetic evidence"} for k in CAPS}
     inventory=[
-      {"object_type":"relation","object_identity":"public.items","parent_identity":None,"owner_role":"postgres","acl_source":"pg_class.relacl","acl_state":"null_default","in_approved_scope":True,"exclusion_reason":None},
-      {"object_type":"column","object_identity":"public.items.price","parent_identity":"public.items","owner_role":"postgres","acl_source":"pg_attribute.attacl","acl_state":"explicit","in_approved_scope":True,"exclusion_reason":None},
-      {"object_type":"routine","object_identity":"private.checkout(text)","parent_identity":None,"owner_role":"mini_mart_function_owner","acl_source":"pg_proc.proacl","acl_state":"not_applicable","in_approved_scope":True,"exclusion_reason":None}
+      {"object_type":"relation","object_identity":"public.items","parent_identity":None,"owner_role":"postgres","acl_source":"pg_class.relacl","acl_state":"null_default","in_approved_scope":True,"exclusion_reason":None,"diagnostic_oid":1001},
+      {"object_type":"column","object_identity":"public.items.price","parent_identity":"public.items","owner_role":"postgres","acl_source":"pg_attribute.attacl","acl_state":"explicit","in_approved_scope":True,"exclusion_reason":None,"diagnostic_oid":1002},
+      {"object_type":"routine","object_identity":"private.checkout(text)","parent_identity":None,"owner_role":"mini_mart_function_owner","acl_source":"pg_proc.proacl","acl_state":"explicit","in_approved_scope":True,"exclusion_reason":None,"diagnostic_oid":1003}
     ]
     coverage=[{"principal_role":"anon","object_type":"relation","object_identity":"public.items","column_name":None,"privilege":"SELECT","evaluation_status":"evaluated","evaluation_method":"has_table_privilege","reason":None}]
     effective=[{"principal_role":"anon","object_type":"relation","object_identity":"public.items","column_name":None,"privilege":"SELECT","is_granted":False,"evaluation_method":"has_table_privilege","coverage_status":"evaluated"}]
@@ -25,7 +25,7 @@ def fixture(status="approved"):
       "capture":{"connection_role":"synthetic_reader","catalog_visibility":"complete","captured_at":"2026-12-31T00:00:00Z"},
       "capabilities":caps,"role_memberships":[{"granted_role":"trusted_owner","member_role":"installer","grantor":"postgres","admin_option":False,"inherit_option":False,"set_option":True}],
       "object_owners":[],"acl_entries":[],"default_acl_entries":[],"effective_privileges":effective,
-      "object_inventory":inventory,"effective_privilege_coverage":coverage,
+      "object_inventory":inventory,"effective_privilege_coverage":coverage,"effective_privilege_policy_manifest":{"manifest_id":"synthetic-policy-matrix","revision":1},
       "exclusion_manifest":{"manifest_id":"synthetic-platform-exclusions","revision":1,"entries":[],"observed_excluded_counts":{"schema":0,"relation":0,"column":0,"sequence":0,"routine":0,"type":0}},
       "rls_boundary":{"interpretation":"effective privilege results are PostgreSQL ACL-level/pre-RLS; they do not prove row access or tenant isolation","rls_acceptance_status":"not_evaluated","rls_acceptance_reference":None}
     }
@@ -104,8 +104,7 @@ class PermissionCatalogV21Tests(unittest.TestCase):
         self.assertTrue(compare(fixture(),d))
     def test_oid_only_change_not_part_of_identity(self):
         e,a=paired(); e["object_inventory"][0]["diagnostic_oid"]=10; a["object_inventory"][0]["diagnostic_oid"]=20
-        # Unknown properties are intentionally rejected; OIDs belong in a future explicit diagnostic field.
-        self.assertTrue(compare(e,a))
+        self.assertEqual(compare(e,a),[])
     def test_matching_complete_documents_pass(self):
         e,a=paired(); self.assertEqual(compare(e,a),[])
     def test_actual_must_be_snapshot(self):
