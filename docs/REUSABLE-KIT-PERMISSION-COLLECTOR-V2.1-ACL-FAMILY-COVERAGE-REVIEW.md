@@ -41,3 +41,17 @@ No family should be silently omitted. No family should be added to executable SQ
 ## Safety boundary
 
 This is a documentation-only design artifact. It does not authorize connecting to either Supabase project, running SQL, changing roles/ACLs/RLS, applying migrations, or touching production. The disposable-project execution gate remains separate and requires fresh exact approval.
+## Contract compatibility blocker discovered during schema review
+
+The current v2.1 JSON schema cannot faithfully encode these seven families. This is a hard design blocker, not merely a missing SQL query:
+
+- The required capability object has exactly 17 named properties and rejects additional properties; none represents database, large-object, FDW, foreign-server, language, tablespace or parameter ACL coverage.
+- The object inventory and effective-coverage object_type enums allow only schema, relation, column, sequence, routine and type.
+- The exclusion manifest observed-count object has exactly those same six keys and rejects additional properties.
+- The owner, ACL and default-ACL records require fields that do not cleanly represent ownerless parameter ACL evidence or all cluster-level object identities.
+
+Consequently, the current strict v2.1 contract cannot truthfully mark these families included, partially observable, or excluded with family-level counts. Do not add ad hoc JSON properties, overload existing object types, or claim the v2.1 envelope accounts for them.
+
+**Required resolution:** keep the v2.1 contract immutable. Either (a) formally constrain v2.1 to its six declared families and state that the seven additional families are outside the v2.1 contract—not represented as zero—or (b) design a separately versioned v2.2 contract with explicit capability keys, object-family enums, owner-optional ACL evidence, parameter-specific evidence, effective-coverage statuses and per-family exclusion counts. Any v2.2 work needs its own schema, fixtures, comparator and tests before SQL is expanded.
+
+Until that contract decision is made, the seven-family matrix in this document is a gap register only. It is not a valid v2.1 exclusion manifest and does not authorize modifying Q0–Q19.
