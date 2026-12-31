@@ -75,8 +75,8 @@ class PermissionCatalogV21Tests(unittest.TestCase):
         d=fixture(); d["capabilities"]["role_visibility"]["status"]="unsupported"
         self.assertTrue(compare(fixture(),d))
     def test_evaluated_false_is_a_real_result(self):
-        d=fixture(); self.assertIs(d["effective_privileges"][0]["is_granted"],False)
-        self.assertEqual(compare(fixture(),d),[])
+        e,d=paired(); self.assertIs(d["effective_privileges"][0]["is_granted"],False)
+        self.assertEqual(compare(e,d),[])
     def test_unobservable_coverage_blocks(self):
         d=fixture(); d["effective_privilege_coverage"][0]["evaluation_status"]="unobservable"
         self.assertTrue(compare(fixture(),d))
