@@ -70,6 +70,10 @@ The file is a review draft, not a validated collector or serializer:
 - The large-object family must not claim an effective privilege result using an inquiry function that is not documented for PostgreSQL 17. Parameter ACLs must not infer zero effective access from a missing `pg_parameter_acl` row and must not fabricate an owner/default ACL.
 - Confirm the exact capability/exclusion status values against the v2.1 JSON schema before using them. The companion review is a design proposal, not an authorization to execute new queries.
 
+## v2.1 schema compatibility blocker
+
+The strict v2.1 schema currently models only six object families and its capability, inventory, effective-coverage and exclusion-count structures reject additional family keys. The seven ACL families in the companion coverage review therefore cannot be represented faithfully in the existing v2.1 envelope. Do not add SQL for them or claim they are covered by a v2.1 exclusion manifest. Keep v2.1 immutable; resolve the product scope as a documented six-family boundary or design a separately versioned v2.2 contract with matching fixtures, comparator and tests. This is a design gate, not execution approval.
+
 ## Stop conditions
 
 Stop without further queries if project identity or engine version mismatches, required roles are absent unexpectedly, catalog visibility is uncertain, the policy manifest is not approved, any query errors, or any statement is not demonstrably read-only.
