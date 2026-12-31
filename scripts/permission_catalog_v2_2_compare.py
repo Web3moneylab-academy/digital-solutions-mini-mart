@@ -90,11 +90,70 @@ def audit_completeness(doc, label, errors):
             errors.append(f"{label}: in-scope inventory row has exclusion reason: {key!r}")
         if not row["in_approved_scope"] and not row["exclusion_reason"]:
             errors.append(f"{label}: excluded inventory row lacks reason: {key!r}")
+    owners = index_rows(doc.get("object_owners", []), ROW_KEYS["object_owners"], "object_owners", label, errors)
+    inventory_by_key = {(r["object_type"], r["object_identity"]): r for r in inventory}
+    for key, owner in owners.items():
+        family, identity = key
+        if key not in inventory_by_key:
+            errors.append(f"{label}: owner evidence has no inventory object: {key!r}")
+        if family == "configuration_parameter":
+            if owner["owner_role"] is not None or owner["owner_oid"] is not None or owner["owner_name_resolution_status"] != "not_applicable":
+                errors.append(f"{label}: configuration parameters must not have owner evidence: {key!r}")
+        else:
+            oid, name, state = owner["owner_oid"], owner["owner_role"], owner["owner_name_resolution_status"]
+            if oid is None:
+                if name is not None or state != "not_applicable":
+                    errors.append(f"{label}: ownerless object must have null name and not_applicable resolution: {key!r}")
+            elif name is None and state != "unresolved":
+                errors.append(f"{label}: unresolved owner OID must be marked unresolved: {key!r}")
+            elif name is not None and state != "resolved":
+                errors.append(f"{label}: resolved owner name must be marked resolved: {key!r}")
+    for key, item in inventory_by_key.items():
+        if item["object_type"] == "configuration_parameter":
+            if item["owner_role"] is not None or item["owner_oid"] is not None:
+                errors.append(f"{label}: configuration parameter inventory must not invent an owner: {key!r}")
+        elif item["owner_oid"] is not None and item["owner_role"] is None:
+            owner = owners.get(key)
+            if owner is None or owner["owner_oid"] != item["owner_oid"] or owner["owner_name_resolution_status"] != "unresolved":
+                errors.append(f"{label}: unresolved inventory owner lacks matching owner evidence: {key!r}")
+        elif item["owner_oid"] is not None and item["owner_role"] is not None:
+            owner = owners.get(key)
+            if owner is None or owner["owner_oid"] != item["owner_oid"] or owner["owner_role"] != item["owner_role"] or owner["owner_name_resolution_status"] != "resolved":
+                errors.append(f"{label}: inventory owner differs from resolved owner evidence: {key!r}")
+    acl_by_object = {}
     for row in doc.get("acl_entries", []):
-        if row["grantee_oid"] == 0 and row["role_resolution_status"] != "public_grantee":
-            errors.append(f"{label}: grantee OID 0 must be represented as PUBLIC")
-        if row["grantee_oid"] != 0 and row["role_resolution_status"] == "public_grantee":
-            errors.append(f"{label}: public_grantee status requires grantee OID 0")
+        key = (row["object_type"], row["object_identity"])
+        acl_by_object.setdefault(key, []).append(row)
+        status, grantee, grantor = row["role_resolution_status"], row["grantee"], row["grantor"]
+        if row["grantee_oid"] == 0:
+            if status != "public_grantee" or grantee not in (None, "PUBLIC"):
+                errors.append(f"{label}: grantee OID 0 must be represented as PUBLIC: {key!r}")
+        else:
+            if status == "public_grantee":
+                errors.append(f"{label}: public_grantee status requires grantee OID 0: {key!r}")
+            if grantee is None and status not in ("grantee_unresolved", "both_unresolved"):
+                errors.append(f"{label}: missing grantee name must be marked unresolved: {key!r}")
+            if grantee is not None and status in ("grantee_unresolved", "both_unresolved"):
+                errors.append(f"{label}: resolved grantee name conflicts with unresolved status: {key!r}")
+        if grantor is None and status not in ("grantor_unresolved", "both_unresolved"):
+            errors.append(f"{label}: missing grantor name must be marked unresolved: {key!r}")
+        if grantor is not None and status in ("grantor_unresolved", "both_unresolved"):
+            errors.append(f"{label}: resolved grantor name conflicts with unresolved status: {key!r}")
+        if status == "resolved" and (grantee is None or grantor is None):
+            errors.append(f"{label}: resolved ACL role status requires both role names: {key!r}")
+    for key, item in inventory_by_key.items():
+        entries = acl_by_object.get(key, [])
+        state = item["acl_state"]
+        if state == "explicit" and not entries:
+            errors.append(f"{label}: explicit ACL state has no ACL rows: {key!r}")
+        if state == "not_applicable" and entries:
+            errors.append(f"{label}: not_applicable ACL state has ACL rows: {key!r}")
+        if state == "null_default" and item["acl_source"] is None:
+            errors.append(f"{label}: null_default ACL state requires source provenance: {key!r}")
+        if state == "no_catalog_row_default_semantics" and item["object_type"] != "configuration_parameter":
+            errors.append(f"{label}: no_catalog_row_default_semantics is reserved for parameters: {key!r}")
+        if entries and state != "explicit":
+            errors.append(f"{label}: ACL rows require explicit ACL state: {key!r}")
     coverage = doc.get("effective_privilege_coverage", [])
     policy_count = doc.get("effective_privilege_policy_manifest", {}).get("expected_tuple_count")
     if policy_count != len(coverage): errors.append(f"{label}: effective coverage count differs from policy manifest")
