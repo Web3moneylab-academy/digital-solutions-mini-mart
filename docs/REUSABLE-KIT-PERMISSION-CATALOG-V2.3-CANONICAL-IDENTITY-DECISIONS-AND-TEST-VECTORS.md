@@ -26,7 +26,7 @@ The relation-family allowlist is deliberately limited to objects for which the p
 
 Sequences remain the separate `sequence` family (`relkind = 'S'`) and use sequence-specific privilege inquiry. Do not duplicate them as relation-family objects.
 
-Indexes (`i`), partitioned indexes (`I'`), TOAST relations (`t'`) and composite-row catalog entries (`c'`) are excluded from the relation-family ACL inventory. If a later requirement needs their metadata, introduce a separately reviewed evidence family; do not silently broaden this allowlist.
+Indexes (`i`), partitioned indexes (`I`), TOAST relations (`t`) and composite-row catalog entries (`c`) are excluded from the relation-family ACL inventory. If a later requirement needs their metadata, introduce a separately reviewed evidence family; do not silently broaden this allowlist.
 
 The `relation_kind` token is part of logical identity. The collector must validate the catalog `relkind` against the pinned PostgreSQL-major allowlist and reject unknown values.
 
@@ -81,9 +81,7 @@ A database logical identity is its exact database name within `comparison_scope_
 
 ## 7. Configuration parameter comparison key
 
-Preserve the exact catalog/source spelling in evidence. Derive a separate comparison key by ASCII-lowercasing A–Z only. Do not use locale-sensitive case conversion or Unicode normalization. Reject names outside the documented parameter-name character set accepted by the pinned PostgreSQL-major contract. This normalization applies only to the `configuration_parameter` family.
-
-The implementation must verify the allowed character set against the supported PostgreSQL documentation and representative catalog fixtures before coding; this record does not authorize a collector query.
+Preserve the exact catalog/source spelling in evidence. PostgreSQL documents parameter names as case-insensitive, but the cited reference does not fully specify a portable Unicode/case-folding algorithm. Therefore, do not invent locale-sensitive or Unicode normalization. Prefer the server-reported canonical parameter name from the captured configuration metadata as the comparison key. If a reliable canonical name is unavailable, mark the logical identity unresolved rather than applying an unverified transformation. This rule applies only to the `configuration_parameter` family.
 
 ## 8. Canonical JSON and digest
 
@@ -161,9 +159,13 @@ These are initial serialization vectors, not a complete test suite. Before imple
 
 ## 11. Authoritative references
 
-- PostgreSQL 17 `pg_class` documents relation kinds and the catalog's relation coverage: https://www.postgresql.org/docs/17/catalog-pg-class.html
+- PostgreSQL 16 `pg_class` documents relation kinds: https://www.postgresql.org/docs/16/catalog-pg-class.html
+- PostgreSQL 17 `pg_class` documents relation kinds: https://www.postgresql.org/docs/17/catalog-pg-class.html
+- PostgreSQL 18 `pg_class` documents relation kinds: https://www.postgresql.org/docs/18/catalog-pg-class.html
 - PostgreSQL 17 `pg_proc` documents `prokind`, `proargtypes`, `proallargtypes`, `proargmodes` and `provariadic`: https://www.postgresql.org/docs/17/catalog-pg-proc.html
+- PostgreSQL 18 `pg_proc` documents the same routine signature fields: https://www.postgresql.org/docs/18/catalog-pg-proc.html
 - PostgreSQL 17 `pg_type` documents `typtype` and type catalog identity: https://www.postgresql.org/docs/17/catalog-pg-type.html
+- PostgreSQL 18 `pg_type` documents type catalog identity: https://www.postgresql.org/docs/18/catalog-pg-type.html
 - PostgreSQL 17 `pg_database` documents that `pg_database` is shared across the cluster: https://www.postgresql.org/docs/17/catalog-pg-database.html
 - PostgreSQL 17 `pg_largeobject_metadata` identifies large objects by catalog OID: https://www.postgresql.org/docs/17/catalog-pg-largeobject-metadata.html
 - RFC 8785, JSON Canonicalization Scheme: https://www.rfc-editor.org/rfc/rfc8785
