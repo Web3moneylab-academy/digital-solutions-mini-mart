@@ -924,13 +924,15 @@
                 "acl_capture_status": {
                   "enum": [
                     "complete",
-                    "not_applicable"
+                    "not_applicable",
+                    "not_in_scope"
                   ]
                 },
                 "effective_check_status": {
                   "enum": [
                     "complete",
-                    "not_applicable"
+                    "not_applicable",
+                    "not_in_scope"
                   ]
                 }
               }
