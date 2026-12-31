@@ -84,15 +84,15 @@ The v2.3 contract should define one serialization algorithm for hashing, rather 
 
 Proposed canonicalization rules:
 1. Validate the tuple against the strict family schema before serialization.
-2. Serialize as UTF-8 JSON using lexicographically sorted object keys, no insignificant whitespace, no duplicate keys, and deterministic escaping.
+2. Serialize using RFC 8785 JCS: recursively sort object property names by their raw UTF-16 code-unit sequences, apply ECMAScript-compatible JSON primitive serialization, emit no insignificant whitespace, reject duplicate property names and invalid Unicode, and encode the canonical result as UTF-8. Do not substitute generic locale-aware or code-point sorting. The current identity property names are ASCII, but the algorithm must still be fully JCS-conformant.
 3. Preserve array order where order is semantically meaningful (routine input arguments); sort only collections explicitly defined as sets before serialization.
-4. Encode integers as base-10 integers without leading zeros; prohibit floating-point identity values.
+4. Identity payloads contain no numeric values in v1; encode OIDs and other diagnostic numeric catalog values in source-evidence fields using a separately specified integer representation. If numeric values are later admitted to logical identity, they must follow JCS/ECMAScript IEEE-754 serialization exactly; prohibit NaN and infinities.
 5. Preserve exact Unicode code points; do not normalize.
 6. Hash the resulting UTF-8 byte sequence with SHA-256.
 7. Store the algorithm identifier, format version and lowercase hexadecimal digest separately.
 8. Recompute the digest from the identity tuple during comparison; never trust a supplied digest without recomputation.
 
-The implementation must publish byte-for-byte test vectors, including expected canonical JSON bytes and SHA-256 outputs. A schema-valid tuple with a mismatched digest must fail.
+The implementation must publish byte-for-byte test vectors, including expected canonical JSON bytes and SHA-256 outputs. A schema-valid tuple with a mismatched digest must fail. RFC 8785's UTF-16 property ordering is mandatory even if all current identity keys happen to be ASCII.
 
 ## 6. Negative and boundary test vectors
 
