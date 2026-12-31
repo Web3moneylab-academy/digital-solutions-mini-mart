@@ -25,7 +25,7 @@ def fixture(status="approved"):
       "capture":{"connection_role":"synthetic_reader","catalog_visibility":"complete","captured_at":"2026-12-31T00:00:00Z"},
       "capabilities":caps,"role_memberships":[{"granted_role":"trusted_owner","member_role":"installer","grantor":"postgres","admin_option":False,"inherit_option":False,"set_option":True}],
       "object_owners":[],"acl_entries":[],"default_acl_entries":[],"effective_privileges":effective,
-      "object_inventory":inventory,"effective_privilege_coverage":coverage,"effective_privilege_policy_manifest":{"manifest_id":"synthetic-policy-matrix","revision":1},
+      "object_inventory":inventory,"effective_privilege_coverage":coverage,"effective_privilege_policy_manifest":{"manifest_id":"synthetic-policy-matrix","revision":1,"expected_tuple_count":1},
       "exclusion_manifest":{"manifest_id":"synthetic-platform-exclusions","revision":1,"entries":[],"observed_excluded_counts":{"schema":0,"relation":0,"column":0,"sequence":0,"routine":0,"type":0}},
       "rls_boundary":{"interpretation":"effective privilege results are PostgreSQL ACL-level/pre-RLS; they do not prove row access or tenant isolation","rls_acceptance_status":"not_evaluated","rls_acceptance_reference":None}
     }
