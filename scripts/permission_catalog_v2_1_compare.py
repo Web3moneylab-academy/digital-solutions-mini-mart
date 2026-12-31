@@ -56,7 +56,10 @@ def compare_rows(section, fields, expected, actual, errors):
     for key in sorted(set(em)-set(am),key=repr): errors.append(f"{section}: expected row missing from snapshot: {key!r}.")
     for key in sorted(set(am)-set(em),key=repr): errors.append(f"{section}: unexpected snapshot row: {key!r}.")
     for key in sorted(set(em)&set(am),key=repr):
-        if em[key]!=am[key]: errors.append(f"{section}: row value mismatch for {key!r}.")
+        left=dict(em[key]); right=dict(am[key])
+        if section=="object_inventory":
+            left.pop("diagnostic_oid",None); right.pop("diagnostic_oid",None)
+        if left!=right: errors.append(f"{section}: row value mismatch for {key!r}.")
     return em,am
 
 def completeness(doc,label,errors):
@@ -129,6 +132,7 @@ def compare(expected,actual,schema=None):
     completeness(expected,"expected",errors); completeness(actual,"actual",errors)
     for section,fields in SECTIONS.items(): compare_rows(section,fields,expected,actual,errors)
     if expected.get("exclusion_manifest")!=actual.get("exclusion_manifest"): errors.append("Exclusion manifest or observed counts differ.")
+    if expected.get("effective_privilege_policy_manifest")!=actual.get("effective_privilege_policy_manifest"): errors.append("Effective privilege policy manifest differs.")
     if expected.get("rls_boundary",{}).get("interpretation")!=actual.get("rls_boundary",{}).get("interpretation"): errors.append("RLS interpretation boundary mismatch.")
     return errors
 
