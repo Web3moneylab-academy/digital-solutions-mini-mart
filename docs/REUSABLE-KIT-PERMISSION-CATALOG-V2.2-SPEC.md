@@ -1,0 +1,34 @@
+# Permission catalog v2.2 — design contract
+
+**Status: draft for offline implementation and review. Not an approved permission baseline, collector, SQL authorization, or database approval.**
+
+## Why v2.2 exists
+v2.1 is immutable and models six application object families. Its strict schema cannot represent seven additional PostgreSQL ACL families. v2.2 introduces a separately versioned envelope and does not reinterpret or mutate v2.1 documents.
+
+## Supported object families
+The v2.2 family vocabulary is: schema, relation, column, sequence, routine, type, database, large_object, foreign_data_wrapper, foreign_server, language, tablespace, configuration_parameter.
+
+Each family has an explicit capability record for catalog inventory, ACL capture, and effective privilege evaluation. A family may be complete, partial, unsupported, unobservable, not applicable, or not in scope as allowed by the relevant field. Approval requires complete catalog inventory and either complete or not-applicable ACL/effective capability. An out-of-scope family must have a reviewed exclusion and count; it is never silently treated as zero.
+
+## Evidence semantics
+- Stable object identity is `(object_type, object_identity)`; diagnostic OIDs do not participate in stable comparison.
+- Owner name and owner OID are separate. Ownerless objects/parameter ACL evidence may have null owner fields and an explicit `not_applicable` resolution state.
+- ACL rows retain raw grantee/grantor OIDs. OID 0 is retained for PUBLIC. Role-name decoration may be unresolved; left joins must preserve source rows.
+- ACL provenance distinguishes `null_default`, `explicit`, `no_catalog_row_default_semantics`, `not_applicable`, and `unobservable`. A missing parameter ACL catalog row is not a statement that no effective privilege exists.
+- Default ACL evidence records creating-role OID, grantor/grantee OIDs, global versus schema scope, and only object classes supported by PostgreSQL default ACLs. Parameter ACLs are not default ACL entries.
+- Effective coverage is a reviewed principal × object × privilege matrix. `evaluated` requires exactly one boolean result; false is an evaluated denial. `unsupported`, `unobservable`, and `not_applicable` are explicit coverage states, never false results.
+- The v2.2 schema includes cluster/global families. A deployment may scope them out only through a reviewed exclusion manifest with per-family observed counts and reasons.
+
+## PostgreSQL 17 notes
+- Database, FDW, server, language, tablespace and parameter effective checks must use the PostgreSQL 17 documented inquiry functions with approved privilege enumerations.
+- Large-object ACL rows can be captured and expanded, but PostgreSQL 17 has no documented `has_largeobject_privilege` inquiry function. Its effective-check capability must therefore be recorded as unsupported or incomplete; never fabricate a boolean result or substitute a newer-version function.
+- Parameter ACL catalog rows represent explicit grants. The parameter name set to be checked must be enumerated and approved; missing `pg_parameter_acl` rows do not mean no privileges.
+- Catalog row visibility is distinct from search-path visibility. Capture role, query evidence and platform limitations must be recorded.
+
+## Approval and comparator requirements
+The offline comparator must validate the strict schema, all 13 family capability records, object inventory uniqueness, owner/role OID preservation, ACL provenance, exact expected effective tuple accounting, per-family exclusion counts, PostgreSQL major version, scope and the fixed pre-RLS interpretation. Missing results, duplicates, unknown families, unresolved omissions, unsupported effective checks and incomplete catalog visibility fail closed for approval.
+
+The comparator is not proof of hosted catalog completeness, RLS enforcement, tenant isolation, application behavior, or a safe production baseline.
+
+## Safety boundary
+No SQL is included or executed by this contract draft. No Supabase project is contacted. No production or disposable database, role, membership, ACL, owner, default privilege, RLS policy, migration, deployment, merge or release is changed. A future SELECT-only collector and any disposable-project test require separate review and exact explicit approval.
