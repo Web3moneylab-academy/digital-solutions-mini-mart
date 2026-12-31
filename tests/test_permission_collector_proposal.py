@@ -65,6 +65,13 @@ class CollectorProposalStaticTests(unittest.TestCase):
         for acl_column in ("n.nspacl", "c.relacl", "a.attacl", "p.proacl", "t.typacl"):
             self.assertIn(f"{acl_column} IS NULL", self.source)
 
+    def test_null_acls_expand_hardwired_defaults_with_provenance(self):
+        for acl_default_type in ("'n'", "'r'", "'s'", "'c'", "'f'", "'T'"):
+            self.assertIn(f"pg_catalog.acldefault({acl_default_type}", self.source)
+        self.assertIn("'hardwired_default'", self.source)
+        self.assertIn("'object_acl'", self.source)
+        self.assertGreaterEqual(self.source.count("COALESCE("), 5)
+
     def test_effective_privilege_probes_are_separate_by_family(self):
         for function_name in (
             "has_schema_privilege",
