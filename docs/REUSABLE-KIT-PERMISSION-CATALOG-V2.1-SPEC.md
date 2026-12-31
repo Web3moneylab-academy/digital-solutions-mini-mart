@@ -17,7 +17,7 @@ The v2.1 document retains the v2 role membership, ownership, ACL, default ACL an
 5. `rls_boundary`: fixed ACL-level/pre-RLS interpretation. RLS acceptance evidence is tracked separately and cannot be inferred from ACL results.
 
 ## Inventory identity and rules
-- Stable identity is `(object_type, object_identity)`; OIDs are diagnostic only and not part of identity.
+- Stable identity is `(object_type, object_identity)`; OIDs are optional diagnostic metadata only and are ignored for stable comparison; they are not part of identity.
 - Column identities include their parent relation in `object_identity` and use `parent_identity`.
 - Routine identities include overload identity arguments in their normalized identity.
 - Inventory includes objects even when ACL arrays are NULL or explicitly empty.
@@ -26,7 +26,7 @@ The v2.1 document retains the v2 role membership, ownership, ACL, default ACL an
 - Every excluded object requires a matching reviewed manifest entry and contributes to exactly one family count.
 
 ## Effective coverage rules
-- The expected matrix must come from a reviewed policy manifest, not observed grants.
+- The expected matrix must come from a reviewed policy manifest, not observed grants. The document identifies that source with `effective_privilege_policy_manifest.manifest_id`, `revision`, and `expected_tuple_count`; the explicit tuple rows are in `effective_privilege_coverage`.
 - Every evaluated coverage tuple has exactly one matching effective result using the same method; a false result is a real evaluated denial.
 - Unsupported and unobservable tuples block completeness. Not-applicable tuples require a reason.
 - Every effective result must have a declared coverage tuple; duplicate or unaccounted tuples fail closed.
