@@ -64,7 +64,7 @@ class PermissionCatalogV22Tests(unittest.TestCase):
         d=fixture(); d["effective_privileges"].pop()
         self.assertTrue(any("evaluated tuple has no boolean result" in e for e in compare(fixture(), d)))
     def test_unsupported_coverage_fails_closed(self):
-        d=fixture(); d["effective_privilege_coverage"][0]["evaluation_status"]="unsupported"
+        d=fixture("snapshot"); d["effective_privilege_coverage"][0]["evaluation_status"]="unsupported"
         self.assertTrue(any("effective coverage unsupported" in e for e in compare(fixture(), d)))
     def test_acl_oid_resolution_does_not_drop_source_row(self):
         d=fixture(); d["acl_entries"][0]["grantee_oid"]=12345; d["acl_entries"][0]["grantee"]=None; d["acl_entries"][0]["role_resolution_status"]="grantee_unresolved"
