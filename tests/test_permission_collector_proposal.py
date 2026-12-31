@@ -40,12 +40,21 @@ class CollectorProposalStaticTests(unittest.TestCase):
             )
 
     def test_no_mutating_sql_verbs(self):
-        forbidden = re.compile(
-            r"\b(CREATE|ALTER|DROP|GRANT|REVOKE|INSERT|UPDATE|DELETE|"
-            r"TRUNCATE|MERGE|CALL|DO|COPY|VACUUM|ANALYZE|REFRESH)\b",
-            re.IGNORECASE,
-        )
-        self.assertIsNone(forbidden.search(strip_comments(self.source)))
+        # Search statement-leading verbs, not privilege names such as CREATE
+        # (a legitimate schema privilege returned by a SELECT).
+        forbidden = {
+            "CREATE", "ALTER", "DROP", "GRANT", "REVOKE", "INSERT",
+            "UPDATE", "DELETE", "TRUNCATE", "MERGE", "CALL", "DO",
+            "COPY", "VACUUM", "ANALYZE", "REFRESH",
+        }
+        for number, statement in enumerate(self.statements, start=1):
+            first_token = re.match(r"[A-Za-z]+", statement)
+            self.assertIsNotNone(first_token, f"statement {number} has no SQL verb")
+            self.assertNotIn(
+                first_token.group(0).upper(),
+                forbidden,
+                f"statement {number} starts with a mutating verb",
+            )
 
     def test_pg17_membership_options_are_collected(self):
         self.assertIn("m.admin_option", self.source)
