@@ -429,7 +429,7 @@ targets AS (
 )
 SELECT
   p.role_name AS principal_role,
-  format('%I.%I(%s)', t.nspname, t.proname, t.identity_arguments) AS object_identity,
+  format('%I.%I(%s)', t.nspname, t.proname, t.identity_arguments) AS diagnostic_display_identity,
   'routine' AS object_type,
   'EXECUTE' AS privilege,
   CASE WHEN r.oid IS NULL THEN 'unobservable_or_missing_principal'
@@ -440,7 +440,7 @@ SELECT
 FROM principals AS p
 CROSS JOIN targets AS t
 LEFT JOIN pg_catalog.pg_roles AS r ON r.rolname = p.role_name
-ORDER BY p.role_name, object_identity;
+ORDER BY p.role_name, diagnostic_display_identity;
 
 -- Q19. Effective type USAGE probes. Filter and deduplicate generated row
 -- types before mapping to the final approved type inventory.
