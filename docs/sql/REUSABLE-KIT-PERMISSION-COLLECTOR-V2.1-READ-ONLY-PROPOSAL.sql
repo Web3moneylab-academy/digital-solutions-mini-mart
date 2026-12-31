@@ -223,10 +223,11 @@ WHERE c.relkind IN ('r','p','v','m','f')
   AND a.attnum > 0 AND NOT a.attisdropped
 ORDER BY n.nspname, c.relname, a.attnum, grantee, grantor, privilege;
 
--- Q11. Expanded routine ACL entries.
+-- Q11. Expanded routine ACL entries. Identity text is diagnostic until the
+-- serializer normalizes every argument type to a schema-qualified catalog key.
 SELECT
   format('%I.%I(%s)', n.nspname, p.proname,
-         pg_catalog.pg_get_function_identity_arguments(p.oid)) AS object_identity,
+         pg_catalog.pg_get_function_identity_arguments(p.oid)) AS diagnostic_display_identity,
   'routine' AS object_type,
   CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
   grantor.rolname AS grantor,
@@ -241,7 +242,7 @@ CROSS JOIN LATERAL pg_catalog.aclexplode(
 ) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
 JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
-ORDER BY n.nspname, p.proname, object_identity, grantee, grantor, privilege;
+ORDER BY n.nspname, p.proname, diagnostic_display_identity, grantee, grantor, privilege;
 
 -- Q12. Expanded type ACL entries.
 SELECT
