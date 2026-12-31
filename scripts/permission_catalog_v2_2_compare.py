@@ -96,6 +96,8 @@ def audit_completeness(doc, label, errors):
         family, identity = key
         if key not in inventory_by_key:
             errors.append(f"{label}: owner evidence has no inventory object: {key!r}")
+        elif owner["in_approved_scope"] != inventory_by_key[key]["in_approved_scope"]:
+            errors.append(f"{label}: owner evidence scope flag differs from inventory: {key!r}")
         if family == "configuration_parameter":
             if owner["owner_role"] is not None or owner["owner_oid"] is not None or owner["owner_name_resolution_status"] != "not_applicable":
                 errors.append(f"{label}: configuration parameters must not have owner evidence: {key!r}")
@@ -166,6 +168,13 @@ def audit_completeness(doc, label, errors):
         if entries and state != "explicit":
             errors.append(f"{label}: ACL rows require explicit ACL state: {key!r}")
     coverage = doc.get("effective_privilege_coverage", [])
+    for row in coverage:
+        object_key = (row["object_type"], row["object_identity"])
+        inventory_item = inventory_by_key.get(object_key)
+        if inventory_item is None:
+            errors.append(f"{label}: effective coverage has no matching inventory object: {object_key!r}")
+        elif not inventory_item["in_approved_scope"]:
+            errors.append(f"{label}: effective coverage references an excluded inventory object: {object_key!r}")
     policy_count = doc.get("effective_privilege_policy_manifest", {}).get("expected_tuple_count")
     if policy_count != len(coverage): errors.append(f"{label}: effective coverage count differs from policy manifest")
     results = index_rows(doc.get("effective_privileges", []), ROW_KEYS["effective_privileges"], "effective_privileges", label, errors)
