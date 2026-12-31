@@ -132,9 +132,10 @@ class PermissionCatalogV22Tests(unittest.TestCase):
         self.assertTrue(any("owner evidence scope flag differs from inventory" in e for e in compare(d, d)))
     def test_default_acl_rejects_public_as_creating_role_or_grantor(self):
         base={"creating_role":"postgres","creating_role_oid":10,"schema_name":None,"object_type":"relation","grantee":"PUBLIC","grantee_oid":0,"privilege":"SELECT","grantor":"postgres","grantor_oid":10,"is_grantable":False,"global_scope":True}
+        validator=self.validator()
         for field in ("creating_role_oid","grantor_oid"):
             d=fixture(); row=copy.deepcopy(base); row[field]=0; d["default_acl_entries"]=[row]
-            self.assertTrue(any("cannot represent PUBLIC" in e or "must be a real role OID" in e for e in compare(d, d)))
+            self.assertTrue(any(error.path[-1] == field for error in validator.iter_errors(d)))
     def test_default_acl_public_grantee_and_scope_are_consistent(self):
         base={"creating_role":"postgres","creating_role_oid":10,"schema_name":None,"object_type":"relation","grantee":"PUBLIC","grantee_oid":0,"privilege":"SELECT","grantor":"postgres","grantor_oid":10,"is_grantable":False,"global_scope":True}
         d=fixture(); row=copy.deepcopy(base); row["grantee_oid"]=123; d["default_acl_entries"]=[row]
