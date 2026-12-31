@@ -46,27 +46,33 @@ ORDER BY r.rolname;
 -- Q2. Role membership edges and all PostgreSQL 17 option flags.
 -- A successful query does not itself prove complete membership visibility.
 SELECT
+  m.roleid AS granted_role_oid,
   granted.rolname AS granted_role,
+  m.member AS member_role_oid,
   member.rolname AS member_role,
+  m.grantor AS grantor_role_oid,
   grantor.rolname AS grantor_role,
+  CASE WHEN granted.oid IS NULL OR member.oid IS NULL OR grantor.oid IS NULL
+       THEN 'unresolved_role_name' ELSE 'resolved' END AS role_resolution_status,
   m.admin_option,
   m.inherit_option,
   m.set_option
 FROM pg_catalog.pg_auth_members AS m
-JOIN pg_catalog.pg_roles AS granted ON granted.oid = m.roleid
-JOIN pg_catalog.pg_roles AS member ON member.oid = m.member
-JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = m.grantor
+LEFT JOIN pg_catalog.pg_roles AS granted ON granted.oid = m.roleid
+LEFT JOIN pg_catalog.pg_roles AS member ON member.oid = m.member
+LEFT JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = m.grantor
 ORDER BY granted.rolname, member.rolname, grantor.rolname;
 
 -- Q3. Schema inventory and raw ACL provenance.
 SELECT
   n.nspname AS schema_name,
+  n.nspowner AS owner_oid,
   owner_role.rolname AS owner_role,
   n.nspacl IS NULL AS acl_is_null_default,
   CASE WHEN n.nspacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
   n.nspacl::text AS raw_acl
 FROM pg_catalog.pg_namespace AS n
-JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = n.nspowner
+LEFT JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = n.nspowner
 ORDER BY n.nspname;
 
 -- Q4. Relation inventory: tables, partitioned tables, views, materialized
@@ -85,6 +91,7 @@ SELECT
     WHEN 'S' THEN 'sequence'
     ELSE 'other_relation'
   END AS object_family,
+  c.relowner AS owner_oid,
   owner_role.rolname AS owner_role,
   c.relacl IS NULL AS acl_is_null_default,
   CASE WHEN c.relacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
@@ -93,7 +100,7 @@ SELECT
   format('%I.%I', n.nspname, c.relname) AS quoted_identity
 FROM pg_catalog.pg_class AS c
 JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
-JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = c.relowner
+LEFT JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = c.relowner
 WHERE c.relkind IN ('r','p','v','m','f','S')
 ORDER BY n.nspname, c.relname, c.relkind;
 
@@ -103,6 +110,7 @@ SELECT
   n.nspname AS schema_name,
   c.relname AS relation_name,
   a.attname AS column_name,
+  c.relowner AS owner_oid,
   owner_role.rolname AS relation_owner,
   a.attacl IS NULL AS acl_is_null_default,
   CASE WHEN a.attacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
@@ -128,6 +136,7 @@ SELECT
   p.proname AS routine_name,
   p.prokind,
   pg_catalog.pg_get_function_identity_arguments(p.oid) AS diagnostic_identity_arguments,
+  p.proowner AS owner_oid,
   owner_role.rolname AS owner_role,
   p.proacl IS NULL AS acl_is_null_default,
   CASE WHEN p.proacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
@@ -137,7 +146,7 @@ SELECT
          pg_catalog.pg_get_function_identity_arguments(p.oid)) AS diagnostic_display_identity
 FROM pg_catalog.pg_proc AS p
 JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
-JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = p.proowner
+LEFT JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = p.proowner
 ORDER BY n.nspname, p.proname, diagnostic_identity_arguments;
 
 -- Q7. Type inventory. schema_name + type_name are the stable name components;
@@ -148,6 +157,7 @@ SELECT
   t.typname AS type_name,
   t.typtype,
   t.typcategory,
+  t.typowner AS owner_oid,
   owner_role.rolname AS owner_role,
   t.typacl IS NULL AS acl_is_null_default,
   CASE WHEN t.typacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
@@ -156,7 +166,7 @@ SELECT
   pg_catalog.format_type(t.oid, NULL) AS diagnostic_formatted_type
 FROM pg_catalog.pg_type AS t
 JOIN pg_catalog.pg_namespace AS n ON n.oid = t.typnamespace
-JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = t.typowner
+LEFT JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = t.typowner
 WHERE t.typtype IN ('d','e','r','m','c','p','b')
 ORDER BY n.nspname, t.typname;
 
