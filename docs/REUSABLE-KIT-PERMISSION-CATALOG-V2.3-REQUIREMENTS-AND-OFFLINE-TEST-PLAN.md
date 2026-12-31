@@ -22,6 +22,7 @@ It remains an evidence-capture and comparison contract. A successful comparison 
 ### P0 — column and object identity integrity
 
 - Define a canonical, versioned object-identity encoding. It must be unambiguous for quoted identifiers, embedded dots, case, overloaded routines and columns.
+- Use the [Canonical Object Identity Design](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CANONICAL-OBJECT-IDENTITY-DESIGN.md) as the proposed tuple model: separate portable logical identity from source-local OID identity, require parent identity for columns, and publish deterministic digest test vectors before implementation.
 - Every column inventory, ACL and effective-privilege row must identify its parent relation independently.
 - Require parent relation references to resolve to relation inventory rows.
 - Validate column name and canonical column identity consistency.
