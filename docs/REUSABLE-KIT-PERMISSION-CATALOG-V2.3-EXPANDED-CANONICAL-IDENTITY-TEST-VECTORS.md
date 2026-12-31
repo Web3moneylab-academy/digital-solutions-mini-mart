@@ -10,6 +10,8 @@
 - Unicode string values are preserved exactly; no NFC/NFD normalization is applied.
 - These vectors verify serialization examples and digest calculations. They do not by themselves certify a library as RFC 8785 conformant. The full conformance suite must also include RFC 8785's published property-ordering test with non-ASCII property names, because ASCII-only keys cannot detect an implementation that incorrectly sorts by UTF-8 bytes or Unicode code points.
 
+For the RFC 8785 property-ordering fixture, the expected ascending key sequence is: carriage return (U+000D), digit `1` (U+0031), control U+0080, `ö` (U+00F6), euro sign (U+20AC), grinning-face emoji (U+1F600), then Hebrew letter with dagesh (U+FB33). This order is based on UTF-16 code units; the supplementary emoji is compared using its surrogate pair. The official RFC example supplies the corresponding exact JSON and canonical UTF-8 byte sequence.
+
 ## 2. Positive digest vectors
 
 ### V4 — embedded quote and backslash
