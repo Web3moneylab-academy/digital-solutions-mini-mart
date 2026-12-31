@@ -83,6 +83,9 @@ class PermissionCatalogV22Tests(unittest.TestCase):
     def test_explicit_acl_without_acl_rows_is_rejected(self):
         d=fixture(); d["acl_entries"]=[]
         self.assertTrue(any("explicit ACL state has no ACL rows" in e for e in compare(d, d)))
+    def test_acl_evidence_without_inventory_object_is_rejected(self):
+        d=fixture(); d["acl_entries"][0]["object_identity"]="parameter.orphan"
+        self.assertTrue(any("ACL evidence has no inventory object" in e for e in compare(d, d)))
     def test_acl_rows_require_explicit_provenance(self):
         d=fixture(); d["object_inventory"][0]["acl_state"]="null_default"
         self.assertTrue(any("ACL rows require explicit ACL state" in e for e in compare(d, d)))
