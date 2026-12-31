@@ -87,7 +87,9 @@ class PermissionCatalogV22Tests(unittest.TestCase):
         d=fixture(); d["object_inventory"][0]["acl_state"]="null_default"
         self.assertTrue(any("ACL rows require explicit ACL state" in e for e in compare(d, d)))
     def test_acl_role_resolution_status_must_match_names(self):
-        d=fixture(); d["acl_entries"][0]["role_resolution_status"]="grantee_unresolved"
+        d=fixture(); row=d["acl_entries"][0]
+        row["grantee_oid"]=12345; row["grantee"]="anon"
+        row["role_resolution_status"]="grantee_unresolved"
         self.assertTrue(any("resolved grantee name conflicts with unresolved status" in e for e in compare(d, d)))
     def test_parameter_inventory_cannot_claim_an_owner_oid(self):
         d=fixture(); d["object_inventory"][0]["owner_oid"]=10
