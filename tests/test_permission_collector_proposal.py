@@ -97,7 +97,7 @@ class CollectorProposalStaticTests(unittest.TestCase):
 
     def test_role_name_resolution_never_drops_catalog_or_acl_rows(self):
         self.assertGreaterEqual(self.source.count("LEFT JOIN pg_catalog.pg_roles AS owner_role"), 5)
-        self.assertIn("owner_name_resolution_status", self.source)
+        self.assertGreaterEqual(self.source.count("owner_name_resolution_status"), 5)
         self.assertNotIn("\\nJOIN pg_catalog.pg_roles AS owner_role", self.source)
         self.assertIn("LEFT JOIN pg_catalog.pg_roles AS grantor", self.source)
         self.assertIn("LEFT JOIN pg_catalog.pg_roles AS creator", self.source)
