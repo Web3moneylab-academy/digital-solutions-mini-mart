@@ -11,7 +11,7 @@
 | Routine and variadic signatures | Use PostgreSQL routine kind plus ordered `proargtypes` identities (IN, INOUT and VARIADIC inputs). OUT-only arguments are not signature identity. Record variadic metadata separately from identity. |
 | Collation | Do not include collation in type or routine signature identity. Collation dependencies/attributes are separate semantic evidence, not object identity. |
 | Database and source scope | Database name is only a logical key within an explicitly declared comparison scope. Every capture receives opaque source-database and capture UUIDs; no hostname, connection string or credential is stored. |
-| Parameter names | Preserve exact source spelling; use ASCII case-folding for the comparison key, consistent with PostgreSQL's case-insensitive configuration parameter names. Reject unsupported characters rather than applying locale-sensitive transformations. |
+| Parameter names | Preserve exact source spelling; use a server-reported canonical name as the comparison key where reliably available, otherwise leave logical identity unresolved. |
 | Canonical JSON | Adopt RFC 8785 JSON Canonicalization Scheme (JCS), UTF-8 bytes, then SHA-256. Pin the implementation and publish vectors. Identity payloads avoid floating-point numbers. |
 
 ## 2. Relation family
@@ -173,12 +173,15 @@ This is a documentation review, not a live-server or hosted-Supabase compatibili
 - PostgreSQL 16 `pg_class` documents relation kinds: https://www.postgresql.org/docs/16/catalog-pg-class.html
 - PostgreSQL 17 `pg_class` documents relation kinds: https://www.postgresql.org/docs/17/catalog-pg-class.html
 - PostgreSQL 18 `pg_class` documents relation kinds: https://www.postgresql.org/docs/18/catalog-pg-class.html
-- PostgreSQL 17 `pg_proc` documents `prokind`, `proargtypes`, `proallargtypes`, `proargmodes` and `provariadic`: https://www.postgresql.org/docs/17/catalog-pg-proc.html
-- PostgreSQL 18 `pg_proc` documents the same routine signature fields: https://www.postgresql.org/docs/18/catalog-pg-proc.html
-- PostgreSQL 17 `pg_type` documents `typtype` and type catalog identity: https://www.postgresql.org/docs/17/catalog-pg-type.html
-- PostgreSQL 18 `pg_type` documents type catalog identity: https://www.postgresql.org/docs/18/catalog-pg-type.html
+- PostgreSQL 16 `pg_proc`: https://www.postgresql.org/docs/16/catalog-pg-proc.html
+- PostgreSQL 17 `pg_proc`: https://www.postgresql.org/docs/17/catalog-pg-proc.html
+- PostgreSQL 18 `pg_proc`: https://www.postgresql.org/docs/18/catalog-pg-proc.html
+- PostgreSQL 16 `pg_type`: https://www.postgresql.org/docs/16/catalog-pg-type.html
+- PostgreSQL 17 `pg_type`: https://www.postgresql.org/docs/17/catalog-pg-type.html
+- PostgreSQL 18 `pg_type`: https://www.postgresql.org/docs/18/catalog-pg-type.html
 - PostgreSQL 17 `pg_database` documents that `pg_database` is shared across the cluster: https://www.postgresql.org/docs/17/catalog-pg-database.html
 - PostgreSQL 17 `pg_largeobject_metadata` identifies large objects by catalog OID: https://www.postgresql.org/docs/17/catalog-pg-largeobject-metadata.html
+- PostgreSQL 16, 17 and 18 configuration parameter naming: https://www.postgresql.org/docs/16/config-setting.html ; https://www.postgresql.org/docs/17/config-setting.html ; https://www.postgresql.org/docs/18/config-setting.html
 - RFC 8785, JSON Canonicalization Scheme: https://www.rfc-editor.org/rfc/rfc8785
 
 PostgreSQL catalog references must be checked for every supported major version (16, 17 and 18) before the allowlist is implemented.
