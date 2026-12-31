@@ -32,3 +32,6 @@ The comparator is not proof of hosted catalog completeness, RLS enforcement, ten
 
 ## Safety boundary
 No SQL is included or executed by this contract draft. No Supabase project is contacted. No production or disposable database, role, membership, ACL, owner, default privilege, RLS policy, migration, deployment, merge or release is changed. A future SELECT-only collector and any disposable-project test require separate review and exact explicit approval.
+
+## Family capability and scope accounting
+Every one of the 13 family capability rows records an exact `observed_object_count`; the comparator reconciles it to `object_inventory`. A family outside `scope.required_object_families` must mark both ACL capture and effective checks `not_in_scope` and have a family-level exclusion-manifest decision. Its catalog inventory capability still needs to be complete so the count is evidence rather than an assumption. A family in scope may not be silently skipped; ACL/effective checks must be complete or explicitly not applicable. Per-family excluded-object counts are independently reconciled to excluded inventory rows.
