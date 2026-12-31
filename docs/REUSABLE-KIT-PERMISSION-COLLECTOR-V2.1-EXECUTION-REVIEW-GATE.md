@@ -39,7 +39,7 @@ The following are expressly excluded:
 
 ## Mandatory preflight decisions
 
-- **Scope:** Replace the illustrative `public` / `private` filter with a reviewed schema/object scope. Include/exclude platform-managed and extension-owned objects by a versioned manifest.
+- **Scope:** Replace the illustrative `public` / `private` filter with a reviewed schema/object scope. Include/exclude platform-managed and extension-owned objects by a versioned manifest. Explicitly decide whether database, large-object, foreign-data-wrapper, foreign-server, language, tablespace and parameter ACL families are in scope; otherwise add reviewed exclusions and counts.
 - **Principals:** Confirm which named roles actually exist and are in policy scope. Missing roles are not silently skipped.
 - **Effective matrix:** Approve each expected privilege tuple and expected tuple count before running Q14–Q19. Do not use the observed grants to define the expected matrix.
 - **Catalog visibility:** Confirm whether the chosen capture role can enumerate each required family. Successful query execution alone is insufficient.
@@ -56,6 +56,7 @@ The file is a review draft, not a validated collector or serializer:
 - Type inventory includes candidate implicit/generated types and requires normalization and deduplication. The SQL now emits schema-qualified catalog type names as the provisional stable name, while formatted type text is diagnostic only.
 - Routine overload identity is not yet canonical: `pg_get_function_identity_arguments()` is retained as diagnostic text and may vary with `search_path`. The serializer must normalize argument type identities before it can produce stable cross-installation keys.
 - Relation privilege probes are broad; privilege applicability needs a policy-driven filter.
+- The current query set does not cover database, large-object, foreign-data-wrapper, foreign-server, procedural-language, tablespace, or parameter ACL families. Each must be explicitly scoped in or accounted for by a reviewed exclusion entry and observed family count; absence from the query set is not a zero-object finding.
 - A successful catalog query does not prove that the capture role saw every row.
 - ACL inquiry functions are pre-RLS evidence and do not test tenant isolation or runtime row access.
 - Static tests guard obvious read-only shape and key contract markers only. They are not a PostgreSQL parser or hosted-engine validation.
