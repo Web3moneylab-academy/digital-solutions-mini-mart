@@ -135,10 +135,12 @@ def audit_completeness(doc, label, errors):
                 errors.append(f"{label}: missing grantee name must be marked unresolved: {key!r}")
             if grantee is not None and status in ("grantee_unresolved", "both_unresolved"):
                 errors.append(f"{label}: resolved grantee name conflicts with unresolved status: {key!r}")
-        if grantor is None and status not in ("grantor_unresolved", "both_unresolved"):
+        if grantor is None and status not in ("grantor_unresolved", "both_unresolved", "public_grantee_grantor_unresolved"):
             errors.append(f"{label}: missing grantor name must be marked unresolved: {key!r}")
-        if grantor is not None and status in ("grantor_unresolved", "both_unresolved"):
+        if grantor is not None and status in ("grantor_unresolved", "both_unresolved", "public_grantee_grantor_unresolved"):
             errors.append(f"{label}: resolved grantor name conflicts with unresolved status: {key!r}")
+        if status == "public_grantee_grantor_unresolved" and row["grantee_oid"] != 0:
+            errors.append(f"{label}: public_grantee_grantor_unresolved requires grantee OID 0: {key!r}")
         if status == "resolved" and (grantee is None or grantor is None):
             errors.append(f"{label}: resolved ACL role status requires both role names: {key!r}")
     for key, item in inventory_by_key.items():
@@ -165,8 +167,13 @@ def audit_completeness(doc, label, errors):
         coverage_keys.add(key)
         status = row["evaluation_status"]
         if status in ("unsupported", "unobservable"): errors.append(f"{label}: effective coverage {status}: {key!r}")
-        if status == "evaluated" and key not in results: errors.append(f"{label}: evaluated tuple has no boolean result: {key!r}")
-        if status == "not_applicable" and not row["reason"]: errors.append(f"{label}: not_applicable tuple needs reason: {key!r}")
+        if status == "evaluated":
+            if key not in results: errors.append(f"{label}: evaluated tuple has no boolean result: {key!r}")
+            elif results[key]["evaluation_method"] != row["evaluation_method"]:
+                errors.append(f"{label}: effective result method differs from coverage method: {key!r}")
+        if status == "not_applicable":
+            if not row["reason"]: errors.append(f"{label}: not_applicable tuple needs reason: {key!r}")
+            if key in results: errors.append(f"{label}: not_applicable tuple must not have a boolean result: {key!r}")
     for key in results:
         if key not in coverage_keys: errors.append(f"{label}: result has no declared coverage tuple: {key!r}")
     counts = {family: 0 for family in FAMILIES}
