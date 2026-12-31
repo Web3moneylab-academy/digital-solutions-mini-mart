@@ -6,9 +6,9 @@
 
 - Each canonical JSON sample is shown as one line.
 - The SHA-256 digest is over exactly the UTF-8 bytes shown, with no trailing newline.
-- Object keys are ordered according to RFC 8785 JCS. All keys in these vectors are ASCII, so their ordering is unambiguous under JCS.
+- Object keys are ordered according to RFC 8785 JCS (raw UTF-16 code-unit order). All keys in these vectors are ASCII, so their ordering is unambiguous under JCS. The Unicode cases exercise values, not property names.
 - Unicode string values are preserved exactly; no NFC/NFD normalization is applied.
-- These vectors verify serialization examples and digest calculations. They do not by themselves certify a library as RFC 8785 conformant.
+- These vectors verify serialization examples and digest calculations. They do not by themselves certify a library as RFC 8785 conformant. The full conformance suite must also include RFC 8785's published property-ordering test with non-ASCII property names, because ASCII-only keys cannot detect an implementation that incorrectly sorts by UTF-8 bytes or Unicode code points.
 
 ## 2. Positive digest vectors
 
@@ -127,11 +127,12 @@ The future offline test suite should assert all of the following:
 5. A literal dot inside one identifier never collides with a pair of separate identifier components.
 6. A quote or backslash in an identifier is escaped deterministically and round-trips to the same exact string.
 7. Reordering routine input argument types changes identity and digest.
-8. Changing only descriptive argument names or OUT-only arguments does not change routine overload identity.
-9. Changing variadic metadata is reported as semantic drift, not as a different overload key.
-10. Changing source OID while preserving logical identity does not change the logical digest.
-11. Changing source capture ID changes source identity, even if catalog OID is reused.
-12. Any mutation of a required logical identity component changes the digest.
+8. RFC 8785's published non-ASCII property-name ordering test produces the exact UTF-16-code-unit order and canonical UTF-8 bytes.
+9. Changing only descriptive argument names or OUT-only arguments does not change routine overload identity.
+10. Changing variadic metadata is reported as semantic drift, not as a different overload key.
+11. Changing source OID while preserving logical identity does not change the logical digest.
+12. Changing source capture ID changes source identity, even if catalog OID is reused.
+13. Any mutation of a required logical identity component changes the digest.
 
 ## 5. Independent verification procedure
 
@@ -143,7 +144,8 @@ Before implementation is approved:
 4. Recompute SHA-256 independently using a second implementation or standard command-line tool.
 5. Run all rejection and metamorphic assertions.
 6. Include the vectors as immutable offline fixtures in CI.
-7. Record the library, version, runtime and verification result in the implementation review.
+7. Include the RFC 8785 published object-property sorting example, which exercises non-ASCII property names and UTF-16 ordering.
+8. Record the library, version, runtime and verification result in the implementation review.
 
 The SHA-256 values in this document have been independently recomputed over the displayed strings. The project has not yet run an RFC 8785 library conformance suite.
 
