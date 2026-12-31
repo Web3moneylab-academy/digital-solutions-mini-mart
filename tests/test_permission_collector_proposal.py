@@ -95,6 +95,19 @@ class CollectorProposalStaticTests(unittest.TestCase):
         self.assertIn("must be normalized from", self.source)
         self.assertIn("NOT yet the canonical cross-installation routine identity", self.source)
 
+    def test_uncovered_acl_families_are_explicitly_documented(self):
+        for catalog_family in (
+            "pg_database.datacl",
+            "pg_largeobject_metadata.lomacl",
+            "pg_foreign_data_wrapper.fdwacl",
+            "pg_foreign_server.srvacl",
+            "pg_language.lanacl",
+            "pg_tablespace.spcacl",
+            "pg_parameter_acl",
+        ):
+            self.assertIn(catalog_family, self.source)
+        self.assertIn("absence from Q0-Q19 is not evidence of zero", self.source)
+
     def test_review_only_and_pre_rls_limits_are_documented(self):
         self.assertIn("NOT APPROVED FOR EXECUTION", self.source)
         self.assertIn("pre-RLS", self.source)
