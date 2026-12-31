@@ -149,6 +149,9 @@ def audit_completeness(doc, label, errors):
             errors.append(f"{label}: public_grantee_grantor_unresolved requires grantee OID 0: {key!r}")
         if status == "resolved" and (grantee is None or grantor is None):
             errors.append(f"{label}: resolved ACL role status requires both role names: {key!r}")
+    for key in acl_by_object:
+        if key not in inventory_by_key:
+            errors.append(f"{label}: ACL evidence has no inventory object: {key!r}")
     for key, item in inventory_by_key.items():
         entries = acl_by_object.get(key, [])
         state = item["acl_state"]
