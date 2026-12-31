@@ -92,6 +92,14 @@ class PermissionCatalogV22Tests(unittest.TestCase):
     def test_parameter_inventory_cannot_claim_an_owner_oid(self):
         d=fixture(); d["object_inventory"][0]["owner_oid"]=10
         self.assertTrue(any("configuration parameter inventory must not invent an owner" in e for e in compare(d, d)))
+    def test_inventory_owner_name_without_oid_is_rejected(self):
+        d=fixture()
+        d["object_inventory"].append({"object_type":"relation","object_identity":"public.sample","parent_identity":"public","owner_role":"postgres","owner_oid":None,"acl_source":None,"acl_state":"not_applicable","in_approved_scope":False,"exclusion_reason":"synthetic excluded object","diagnostic_oid":None})
+        d["object_owners"].append({"object_type":"relation","object_identity":"public.sample","owner_role":"postgres","owner_oid":None,"owner_name_resolution_status":"not_applicable","in_approved_scope":False})
+        next(r for r in d["family_capabilities"] if r["family"]=="relation")["observed_object_count"]=1
+        d["exclusion_manifest"]["observed_excluded_counts"]["relation"]=1
+        d["exclusion_manifest"]["entries"].append({"target_type":"object","target_identity":"public.sample","category":"outside_approved_application_scope","reason":"synthetic excluded object","reviewer_decision_reference":"synthetic-review-2"})
+        self.assertTrue(any("inventory owner name cannot exist without owner OID" in e for e in compare(d, d)))
     def test_public_grantee_with_unresolved_grantor_has_distinct_status(self):
         d=fixture(); row=d["acl_entries"][0]; row["grantor"]=None
         row["role_resolution_status"]="public_grantee_grantor_unresolved"
