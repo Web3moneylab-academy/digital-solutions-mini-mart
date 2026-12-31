@@ -20,7 +20,8 @@
     "object_inventory",
     "effective_privilege_coverage",
     "exclusion_manifest",
-    "rls_boundary"
+    "rls_boundary",
+    "effective_privilege_policy_manifest"
   ],
   "properties": {
     "format_version": {
@@ -266,6 +267,23 @@
           ]
         }
       }
+    },
+    "effective_privilege_policy_manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest_id",
+        "revision"
+      ],
+      "properties": {
+        "manifest_id": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
     }
   },
   "$defs": {
@@ -509,7 +527,8 @@
         "acl_source",
         "acl_state",
         "in_approved_scope",
-        "exclusion_reason"
+        "exclusion_reason",
+        "diagnostic_oid"
       ],
       "properties": {
         "object_type": {
@@ -556,6 +575,13 @@
             "string",
             "null"
           ]
+        },
+        "diagnostic_oid": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
         }
       }
     },
