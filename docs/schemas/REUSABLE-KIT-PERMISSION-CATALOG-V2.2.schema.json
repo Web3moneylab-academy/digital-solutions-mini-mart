@@ -1,0 +1,966 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digitalsolutions.example/schemas/minimart-permission-catalog-v2.2.schema.json",
+  "title": "Mini-Mart Permission Catalog v2.2",
+  "description": "Strict, offline permission evidence contract. Not a collector, approved baseline, or database authorization.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format_version",
+    "status",
+    "engine",
+    "scope",
+    "capture",
+    "family_capabilities",
+    "role_memberships",
+    "object_inventory",
+    "object_owners",
+    "acl_entries",
+    "default_acl_entries",
+    "effective_privilege_coverage",
+    "effective_privileges",
+    "exclusion_manifest",
+    "effective_privilege_policy_manifest",
+    "rls_boundary"
+  ],
+  "properties": {
+    "format_version": {
+      "const": "2.2"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "snapshot",
+        "approved"
+      ]
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "product",
+        "server_version",
+        "server_version_num"
+      ],
+      "properties": {
+        "product": {
+          "const": "PostgreSQL"
+        },
+        "server_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "server_version_num": {
+          "type": "integer",
+          "minimum": 10000
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemas",
+        "platform_schemas_excluded",
+        "required_object_families",
+        "parameter_names"
+      ],
+      "properties": {
+        "schemas": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "platform_schemas_excluded": {
+          "type": "boolean"
+        },
+        "required_object_families": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "schema",
+              "relation",
+              "column",
+              "sequence",
+              "routine",
+              "type",
+              "database",
+              "large_object",
+              "foreign_data_wrapper",
+              "foreign_server",
+              "language",
+              "tablespace",
+              "configuration_parameter"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "parameter_names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "connection_role",
+        "catalog_visibility",
+        "captured_at",
+        "catalog_visibility_basis"
+      ],
+      "properties": {
+        "connection_role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "catalog_visibility": {
+          "enum": [
+            "complete",
+            "incomplete",
+            "pending_review"
+          ]
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "catalog_visibility_basis": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "family_capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "family",
+          "catalog_inventory_status",
+          "acl_capture_status",
+          "effective_check_status",
+          "reason"
+        ],
+        "properties": {
+          "family": {
+            "enum": [
+              "schema",
+              "relation",
+              "column",
+              "sequence",
+              "routine",
+              "type",
+              "database",
+              "large_object",
+              "foreign_data_wrapper",
+              "foreign_server",
+              "language",
+              "tablespace",
+              "configuration_parameter"
+            ]
+          },
+          "catalog_inventory_status": {
+            "enum": [
+              "complete",
+              "partial",
+              "unsupported",
+              "unobservable",
+              "not_in_scope"
+            ]
+          },
+          "acl_capture_status": {
+            "enum": [
+              "complete",
+              "partial",
+              "unsupported",
+              "unobservable",
+              "not_applicable",
+              "not_in_scope"
+            ]
+          },
+          "effective_check_status": {
+            "enum": [
+              "complete",
+              "partial",
+              "unsupported",
+              "unobservable",
+              "not_applicable",
+              "not_in_scope"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 13
+    },
+    "role_memberships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "granted_role",
+          "member_role",
+          "grantor",
+          "admin_option",
+          "inherit_option",
+          "set_option"
+        ],
+        "properties": {
+          "granted_role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "member_role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "grantor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "admin_option": {
+            "type": "boolean"
+          },
+          "inherit_option": {
+            "type": "boolean"
+          },
+          "set_option": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "object_inventory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "object_type",
+          "object_identity",
+          "parent_identity",
+          "owner_role",
+          "owner_oid",
+          "acl_source",
+          "acl_state",
+          "in_approved_scope",
+          "exclusion_reason",
+          "diagnostic_oid"
+        ],
+        "properties": {
+          "object_type": {
+            "enum": [
+              "schema",
+              "relation",
+              "column",
+              "sequence",
+              "routine",
+              "type",
+              "database",
+              "large_object",
+              "foreign_data_wrapper",
+              "foreign_server",
+              "language",
+              "tablespace",
+              "configuration_parameter"
+            ]
+          },
+          "object_identity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parent_identity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner_role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner_oid": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "acl_source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "acl_state": {
+            "enum": [
+              "null_default",
+              "explicit",
+              "no_catalog_row_default_semantics",
+              "not_applicable",
+              "unobservable"
+            ]
+          },
+          "in_approved_scope": {
+            "type": "boolean"
+          },
+          "exclusion_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "diagnostic_oid": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "object_owners": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "object_type",
+          "object_identity",
+          "owner_role",
+          "owner_oid",
+          "owner_name_resolution_status",
+          "in_approved_scope"
+        ],
+        "properties": {
+          "object_type": {
+            "enum": [
+              "schema",
+              "relation",
+              "column",
+              "sequence",
+              "routine",
+              "type",
+              "database",
+              "large_object",
+              "foreign_data_wrapper",
+              "foreign_server",
+              "language",
+              "tablespace",
+              "configuration_parameter"
+            ]
+          },
+          "object_identity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner_role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner_oid": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "owner_name_resolution_status": {
+            "enum": [
+              "resolved",
+              "unresolved",
+              "not_applicable"
+            ]
+          },
+          "in_approved_scope": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "acl_entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "object_type",
+          "object_identity",
+          "privilege",
+          "grantee",
+          "grantee_oid",
+          "grantor",
+          "grantor_oid",
+          "role_resolution_status",
+          "is_grantable",
+          "source_acl",
+          "column_name"
+        ],
+        "properties": {
+          "object_type": {
+            "enum": [
+              "schema",
+              "relation",
+              "column",
+              "sequence",
+              "routine",
+              "type",
+              "database",
+              "large_object",
+              "foreign_data_wrapper",
+              "foreign_server",
+              "language",
+              "tablespace",
+              "configuration_parameter"
+            ]
+          },
+          "object_identity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "privilege": {
+            "type": "string",
+            "minLength": 1
+          },
+          "grantee": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "grantee_oid": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "grantor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "grantor_oid": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "role_resolution_status": {
+            "enum": [
+              "resolved",
+              "grantee_unresolved",
+              "grantor_unresolved",
+              "both_unresolved",
+              "public_grantee"
+            ]
+          },
+          "is_grantable": {
+            "type": "boolean"
+          },
+          "source_acl": {
+            "type": "string",
+            "minLength": 1
+          },
+          "column_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "default_acl_entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "creating_role",
+          "creating_role_oid",
+          "schema_name",
+          "object_type",
+          "grantee",
+          "grantee_oid",
+          "privilege",
+          "grantor",
+          "grantor_oid",
+          "is_grantable",
+          "global_scope"
+        ],
+        "properties": {
+          "creating_role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "creating_role_oid": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "schema_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object_type": {
+            "enum": [
+              "relation",
+              "sequence",
+              "routine",
+              "type",
+              "schema"
+            ]
+          },
+          "grantee": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "grantee_oid": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "privilege": {
+            "type": "string",
+            "minLength": 1
+          },
+          "grantor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "grantor_oid": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "is_grantable": {
+            "type": "boolean"
+          },
+          "global_scope": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "effective_privilege_coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "principal_role",
+          "object_type",
+          "object_identity",
+          "column_name",
+          "privilege",
+          "evaluation_status",
+          "evaluation_method",
+          "reason"
+        ],
+        "properties": {
+          "principal_role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "object_type": {
+            "enum": [
+              "schema",
+              "relation",
+              "column",
+              "sequence",
+              "routine",
+              "type",
+              "database",
+              "large_object",
+              "foreign_data_wrapper",
+              "foreign_server",
+              "language",
+              "tablespace",
+              "configuration_parameter"
+            ]
+          },
+          "object_identity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "column_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "privilege": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evaluation_status": {
+            "enum": [
+              "evaluated",
+              "unsupported",
+              "unobservable",
+              "not_applicable"
+            ]
+          },
+          "evaluation_method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "effective_privileges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "principal_role",
+          "object_type",
+          "object_identity",
+          "column_name",
+          "privilege",
+          "is_granted",
+          "evaluation_method",
+          "coverage_status"
+        ],
+        "properties": {
+          "principal_role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "object_type": {
+            "enum": [
+              "schema",
+              "relation",
+              "column",
+              "sequence",
+              "routine",
+              "type",
+              "database",
+              "large_object",
+              "foreign_data_wrapper",
+              "foreign_server",
+              "language",
+              "tablespace",
+              "configuration_parameter"
+            ]
+          },
+          "object_identity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "column_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "privilege": {
+            "type": "string",
+            "minLength": 1
+          },
+          "is_granted": {
+            "type": "boolean"
+          },
+          "evaluation_method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "coverage_status": {
+            "enum": [
+              "evaluated"
+            ]
+          }
+        }
+      }
+    },
+    "exclusion_manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest_id",
+        "revision",
+        "entries",
+        "observed_excluded_counts"
+      ],
+      "properties": {
+        "manifest_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "target_type",
+              "target_identity",
+              "category",
+              "reason",
+              "reviewer_decision_reference"
+            ],
+            "properties": {
+              "target_type": {
+                "enum": [
+                  "schema",
+                  "object_family",
+                  "object",
+                  "parameter"
+                ]
+              },
+              "target_identity": {
+                "type": "string",
+                "minLength": 1
+              },
+              "category": {
+                "enum": [
+                  "platform_managed",
+                  "extension_managed",
+                  "outside_approved_application_scope",
+                  "unsupported_by_postgresql_version",
+                  "other_reviewed_reason"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reviewer_decision_reference": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "observed_excluded_counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema",
+            "relation",
+            "column",
+            "sequence",
+            "routine",
+            "type",
+            "database",
+            "large_object",
+            "foreign_data_wrapper",
+            "foreign_server",
+            "language",
+            "tablespace",
+            "configuration_parameter"
+          ],
+          "properties": {
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "relation": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "column": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "routine": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "type": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "database": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "large_object": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "foreign_data_wrapper": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "foreign_server": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "language": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tablespace": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "configuration_parameter": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "effective_privilege_policy_manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest_id",
+        "revision",
+        "expected_tuple_count"
+      ],
+      "properties": {
+        "manifest_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected_tuple_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "rls_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interpretation",
+        "rls_acceptance_status",
+        "rls_acceptance_reference"
+      ],
+      "properties": {
+        "interpretation": {
+          "const": "effective privilege results are PostgreSQL ACL-level/pre-RLS; they do not prove row access or tenant isolation"
+        },
+        "rls_acceptance_status": {
+          "enum": [
+            "not_evaluated",
+            "pending",
+            "passed",
+            "failed"
+          ]
+        },
+        "rls_acceptance_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "approved"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "capture": {
+            "properties": {
+              "catalog_visibility": {
+                "const": "complete"
+              }
+            }
+          },
+          "family_capabilities": {
+            "items": {
+              "properties": {
+                "catalog_inventory_status": {
+                  "const": "complete"
+                },
+                "acl_capture_status": {
+                  "enum": [
+                    "complete",
+                    "not_applicable"
+                  ]
+                },
+                "effective_check_status": {
+                  "enum": [
+                    "complete",
+                    "not_applicable"
+                  ]
+                }
+              }
+            }
+          },
+          "object_inventory": {
+            "items": {
+              "properties": {
+                "acl_state": {
+                  "not": {
+                    "const": "unobservable"
+                  }
+                }
+              }
+            }
+          },
+          "effective_privilege_coverage": {
+            "items": {
+              "properties": {
+                "evaluation_status": {
+                  "enum": [
+                    "evaluated",
+                    "not_applicable"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
