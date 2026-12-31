@@ -457,7 +457,7 @@ targets AS (
 )
 SELECT
   p.role_name AS principal_role,
-  format('%I.%I', n.nspname, t.typname) AS object_identity,
+  format('%I.%I', t.nspname, t.typname) AS object_identity,
   pg_catalog.format_type(t.oid, NULL) AS diagnostic_formatted_type,
   'type' AS object_type,
   'USAGE' AS privilege,
@@ -474,6 +474,11 @@ ORDER BY p.role_name, object_identity;
 /*
 Known limits / required review before any execution:
 - The provisional schema/principal/privilege lists are not an approved policy.
+- `pg_table_is_visible()` / `pg_function_is_visible()` report search_path name
+  resolution only; they do not measure catalog row visibility or SELECT access.
+  Do not use those functions as completeness checks. A successful catalog SELECT
+  and a current-role SELECT privilege check are diagnostics, not proof that a
+  hosted platform exposes every row needed by the inventory.
 - These SELECTs do not prove catalog visibility completeness. Missing roles,
   hidden rows, unsupported catalog families and managed objects need explicit
   capability outcomes and review; never silently turn them into empty arrays.
