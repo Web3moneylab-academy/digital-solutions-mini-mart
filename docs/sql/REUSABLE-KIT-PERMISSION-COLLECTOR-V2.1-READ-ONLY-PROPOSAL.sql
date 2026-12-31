@@ -28,7 +28,8 @@ SELECT
   statement_timestamp() AS captured_at,
   current_setting('search_path') AS capture_search_path;
 
--- Q1. Visible roles. pg_roles is used; do not query pg_authid/rolpassword.
+-- Q1. Roles exposed by pg_roles. This is not proof of complete cluster-role visibility;
+-- do not query pg_authid/rolpassword.
 SELECT
   r.rolname AS role_name,
   r.rolcanlogin,
@@ -68,6 +69,7 @@ SELECT
   n.nspname AS schema_name,
   n.nspowner AS owner_oid,
   owner_role.rolname AS owner_role,
+  CASE WHEN owner_role.oid IS NULL THEN 'unresolved_owner_name' ELSE 'resolved' END AS owner_name_resolution_status,
   n.nspacl IS NULL AS acl_is_null_default,
   CASE WHEN n.nspacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
   n.nspacl::text AS raw_acl
@@ -93,6 +95,7 @@ SELECT
   END AS object_family,
   c.relowner AS owner_oid,
   owner_role.rolname AS owner_role,
+  CASE WHEN owner_role.oid IS NULL THEN 'unresolved_owner_name' ELSE 'resolved' END AS owner_name_resolution_status,
   c.relacl IS NULL AS acl_is_null_default,
   CASE WHEN c.relacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
   c.relacl::text AS raw_acl,
@@ -100,7 +103,7 @@ SELECT
   format('%I.%I', n.nspname, c.relname) AS quoted_identity
 FROM pg_catalog.pg_class AS c
 JOIN pg_catalog.pg_namespace AS n ON n.oid = c.relnamespace
-LEFT JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = c.relowner
+LEFT LEFT JOIN pg_catalog.pg_roles AS owner_role ON owner_role.oid = c.relowner
 WHERE c.relkind IN ('r','p','v','m','f','S')
 ORDER BY n.nspname, c.relname, c.relkind;
 
@@ -112,6 +115,7 @@ SELECT
   a.attname AS column_name,
   c.relowner AS owner_oid,
   owner_role.rolname AS relation_owner,
+  CASE WHEN owner_role.oid IS NULL THEN 'unresolved_owner_name' ELSE 'resolved' END AS owner_name_resolution_status,
   a.attacl IS NULL AS acl_is_null_default,
   CASE WHEN a.attacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
   a.attacl::text AS raw_acl,
@@ -138,6 +142,7 @@ SELECT
   pg_catalog.pg_get_function_identity_arguments(p.oid) AS diagnostic_identity_arguments,
   p.proowner AS owner_oid,
   owner_role.rolname AS owner_role,
+  CASE WHEN owner_role.oid IS NULL THEN 'unresolved_owner_name' ELSE 'resolved' END AS owner_name_resolution_status,
   p.proacl IS NULL AS acl_is_null_default,
   CASE WHEN p.proacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
   p.proacl::text AS raw_acl,
@@ -159,6 +164,7 @@ SELECT
   t.typcategory,
   t.typowner AS owner_oid,
   owner_role.rolname AS owner_role,
+  CASE WHEN owner_role.oid IS NULL THEN 'unresolved_owner_name' ELSE 'resolved' END AS owner_name_resolution_status,
   t.typacl IS NULL AS acl_is_null_default,
   CASE WHEN t.typacl IS NULL THEN 'null_default' ELSE 'explicit' END AS acl_state,
   t.typacl::text AS raw_acl,
@@ -320,7 +326,7 @@ SELECT
        WHEN grantee.oid IS NULL THEN NULL ELSE grantee.rolname END AS grantee,
   x.grantor AS grantor_oid,
   grantor.rolname AS grantor,
-  CASE WHEN (x.grantee <> 0 AND grantee.oid IS NULL) OR grantor.oid IS NULL
+  CASE WHEN creator.oid IS NULL OR (x.grantee <> 0 AND grantee.oid IS NULL) OR grantor.oid IS NULL
        THEN 'unresolved_role_name' ELSE 'resolved' END AS role_resolution_status,
   x.privilege_type AS privilege,
   x.is_grantable
