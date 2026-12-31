@@ -76,4 +76,25 @@ class PermissionCatalogV22Tests(unittest.TestCase):
     def test_pre_rls_boundary_is_fixed(self):
         d=fixture(); self.assertIn("pre-RLS", d["rls_boundary"]["interpretation"])
 
+    def test_parameter_owner_evidence_is_rejected(self):
+        d=fixture()
+        d["object_owners"].append({"object_type":"configuration_parameter","object_identity":"parameter.max_connections","owner_role":"postgres","owner_oid":10,"owner_name_resolution_status":"resolved","in_approved_scope":True})
+        self.assertTrue(any("configuration parameters must not have owner evidence" in e for e in compare(d, d)))
+    def test_explicit_acl_without_acl_rows_is_rejected(self):
+        d=fixture(); d["acl_entries"]=[]
+        self.assertTrue(any("explicit ACL state has no ACL rows" in e for e in compare(d, d)))
+    def test_acl_rows_require_explicit_provenance(self):
+        d=fixture(); d["object_inventory"][0]["acl_state"]="null_default"
+        self.assertTrue(any("ACL rows require explicit ACL state" in e for e in compare(d, d)))
+    def test_acl_role_resolution_status_must_match_names(self):
+        d=fixture(); d["acl_entries"][0]["role_resolution_status"]="grantee_unresolved"
+        self.assertTrue(any("resolved grantee name conflicts with unresolved status" in e for e in compare(d, d)))
+    def test_effective_result_method_must_match_coverage(self):
+        d=fixture(); d["effective_privileges"][0]["evaluation_method"]="different_method"
+        self.assertTrue(any("effective result method differs from coverage method" in e for e in compare(d, d)))
+    def test_not_applicable_coverage_cannot_have_boolean_result(self):
+        d=fixture(); d["effective_privilege_coverage"][0]["evaluation_status"]="not_applicable"
+        d["effective_privilege_coverage"][0]["reason"]="not relevant to this principal"
+        self.assertTrue(any("not_applicable tuple must not have a boolean result" in e for e in compare(d, d)))
+
 if __name__ == "__main__": unittest.main()
