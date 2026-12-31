@@ -1,21 +1,22 @@
-name: Mini-Mart permission catalog v2 tests
+name: Mini-Mart permission catalog v2 and v2.1 tests
 
 on:
   push:
     branches:
       - product-kit-foundation
     paths:
-      - "docs/schemas/REUSABLE-KIT-PERMISSION-CATALOG-V2.schema.json"
-      - "docs/REUSABLE-KIT-PERMISSION-CATALOG-V2-DRAFT.json"
+      - "docs/schemas/REUSABLE-KIT-PERMISSION-CATALOG-V2*.schema.json"
+      - "docs/REUSABLE-KIT-PERMISSION-CATALOG-V2*.json"
       - "tests/**"
-      - "scripts/permission_catalog_v2_compare.py"
+      - "scripts/permission_catalog_v2*.py"
       - "requirements-dev.txt"
       - ".github/workflows/permission-catalog-v2-tests.yml"
   pull_request:
     paths:
-      - "docs/schemas/REUSABLE-KIT-PERMISSION-CATALOG-V2.schema.json"
-      - "docs/REUSABLE-KIT-PERMISSION-CATALOG-V2-DRAFT.json"
+      - "docs/schemas/REUSABLE-KIT-PERMISSION-CATALOG-V2*.schema.json"
+      - "docs/REUSABLE-KIT-PERMISSION-CATALOG-V2*.json"
       - "tests/**"
+      - "scripts/permission_catalog_v2*.py"
       - "requirements-dev.txt"
       - ".github/workflows/permission-catalog-v2-tests.yml"
 
@@ -34,5 +35,5 @@ jobs:
           python-version: "3.12"
       - name: Install test dependency
         run: python -m pip install -r requirements-dev.txt
-      - name: Run synthetic catalog tests
+      - name: Run offline synthetic catalog tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
