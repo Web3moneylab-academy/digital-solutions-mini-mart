@@ -62,6 +62,14 @@ The file is a review draft, not a validated collector or serializer:
 - ACL inquiry functions are pre-RLS evidence and do not test tenant isolation or runtime row access.
 - Static tests guard obvious read-only shape and key contract markers only. They are not a PostgreSQL parser or hosted-engine validation.
 
+
+## ACL-family coverage decision record
+
+- Review the companion document `docs/REUSABLE-KIT-PERMISSION-COLLECTOR-V2.1-ACL-FAMILY-COVERAGE-REVIEW.md` before changing Q0–Q19 or approving a capture.
+- Record one explicit outcome for each of the seven families: included and observable, included but partially observable, or excluded by policy.
+- The large-object family must not claim an effective privilege result using an inquiry function that is not documented for PostgreSQL 17. Parameter ACLs must not infer zero effective access from a missing `pg_parameter_acl` row and must not fabricate an owner/default ACL.
+- Confirm the exact capability/exclusion status values against the v2.1 JSON schema before using them. The companion review is a design proposal, not an authorization to execute new queries.
+
 ## Stop conditions
 
 Stop without further queries if project identity or engine version mismatches, required roles are absent unexpectedly, catalog visibility is uncertain, the policy manifest is not approved, any query errors, or any statement is not demonstrably read-only.
