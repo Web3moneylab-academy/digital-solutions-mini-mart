@@ -33,6 +33,7 @@ It remains an evidence-capture and comparison contract. A successful comparison 
 - Bind the effective-privilege matrix to exact reviewed policy content using a specified digest algorithm and canonical serialization, or embed the reviewed policy tuples directly.
 - Define a versioned allowlist mapping PostgreSQL major version × object family × privilege token to documented inquiry method and argument semantics.
 - Use the evidence-backed PostgreSQL 17 matrix in [V2.3 PostgreSQL 17 Inquiry Allowlist](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-POSTGRESQL-17-INQUIRY-ALLOWLIST.md) as the initial PG17 reference; it deliberately excludes a large-object inquiry function for PG17.
+- Use the [PostgreSQL 16–18 Version Matrix](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-POSTGRESQL-16-18-VERSION-MATRIX.md) for cross-version differences: PG16 excludes table `MAINTAIN` and large-object inquiry; PG17 includes table `MAINTAIN` but not large-object inquiry; PG18 includes both table `MAINTAIN` and `has_largeobject_privilege` for large-object `SELECT`/`UPDATE`.
 - Reject unknown or invalid combinations. A matching free-form method string is not sufficient.
 - Preserve explicit false results as evaluated denials; missing results never imply false.
 - Preserve unsupported and unobservable states and fail closed where the approved policy requires evaluation.
