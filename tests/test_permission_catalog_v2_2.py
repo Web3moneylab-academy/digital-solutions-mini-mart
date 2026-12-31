@@ -11,9 +11,11 @@ INTERPRETATION = "effective privilege results are PostgreSQL ACL-level/pre-RLS; 
 def fixture(status="approved"):
     capabilities = []
     for family in FAMILIES:
-        acl = "not_in_scope" if family == "large_object" else "complete"
-        effective = "not_in_scope" if family == "large_object" else "complete"
-        capabilities.append({"family": family, "catalog_inventory_status": "complete", "acl_capture_status": acl, "effective_check_status": effective, "reason": "large objects excluded from this synthetic baseline" if family == "large_object" else "synthetic fixture"})
+        in_scope = family == "configuration_parameter"
+        acl = "complete" if in_scope else "not_in_scope"
+        effective = "complete" if in_scope else "not_in_scope"
+        count = 2 if in_scope else 0
+        capabilities.append({"family": family, "catalog_inventory_status": "complete", "observed_object_count": count, "acl_capture_status": acl, "effective_check_status": effective, "reason": "synthetic parameter family" if in_scope else "family excluded from synthetic application baseline"})
     inventory = [
       {"object_type":"configuration_parameter","object_identity":"parameter.max_connections","parent_identity":None,"owner_role":None,"owner_oid":None,"acl_source":"pg_parameter_acl.paracl","acl_state":"explicit","in_approved_scope":True,"exclusion_reason":None,"diagnostic_oid":None},
       {"object_type":"configuration_parameter","object_identity":"parameter.work_mem","parent_identity":None,"owner_role":None,"owner_oid":None,"acl_source":"pg_parameter_acl lookup","acl_state":"no_catalog_row_default_semantics","in_approved_scope":True,"exclusion_reason":None,"diagnostic_oid":None}
@@ -34,7 +36,7 @@ def fixture(status="approved"):
       "family_capabilities":capabilities,"role_memberships":[],"object_inventory":inventory,"object_owners":[],
       "acl_entries":[{"object_type":"configuration_parameter","object_identity":"parameter.max_connections","privilege":"SET","grantee":None,"grantee_oid":0,"grantor":"postgres","grantor_oid":10,"role_resolution_status":"public_grantee","is_grantable":False,"source_acl":"pg_parameter_acl.paracl","column_name":None}],
       "default_acl_entries":[],"effective_privilege_coverage":coverage,"effective_privileges":effective,
-      "exclusion_manifest":{"manifest_id":"synthetic-exclusions","revision":1,"entries":[{"target_type":"object_family","target_identity":"large_object","category":"unsupported_by_postgresql_version","reason":"excluded from synthetic application baseline","reviewer_decision_reference":"synthetic-review-1"}],"observed_excluded_counts":{f:0 for f in FAMILIES}},
+      "exclusion_manifest":{"manifest_id":"synthetic-exclusions","revision":1,"entries":[{"target_type":"object_family","target_identity":f,"category":"unsupported_by_postgresql_version" if f == "large_object" else "outside_approved_application_scope","reason":"excluded from synthetic application baseline","reviewer_decision_reference":"synthetic-review-1"} for f in FAMILIES if f != "configuration_parameter"],"observed_excluded_counts":{f:0 for f in FAMILIES}},
       "effective_privilege_policy_manifest":{"manifest_id":"synthetic-parameter-matrix","revision":1,"expected_tuple_count":2},
       "rls_boundary":{"interpretation":INTERPRETATION,"rls_acceptance_status":"not_evaluated","rls_acceptance_reference":None}
     }
