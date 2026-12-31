@@ -273,7 +273,8 @@
       "additionalProperties": false,
       "required": [
         "manifest_id",
-        "revision"
+        "revision",
+        "expected_tuple_count"
       ],
       "properties": {
         "manifest_id": {
@@ -282,6 +283,10 @@
         "revision": {
           "type": "integer",
           "minimum": 1
+        },
+        "expected_tuple_count": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }
@@ -527,8 +532,7 @@
         "acl_source",
         "acl_state",
         "in_approved_scope",
-        "exclusion_reason",
-        "diagnostic_oid"
+        "exclusion_reason"
       ],
       "properties": {
         "object_type": {
@@ -895,9 +899,6 @@
                   "not": {
                     "const": "unobservable"
                   }
-                },
-                "in_approved_scope": {
-                  "const": true
                 }
               }
             }
