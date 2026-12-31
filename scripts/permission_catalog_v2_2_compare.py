@@ -124,6 +124,21 @@ def audit_completeness(doc, label, errors):
                 errors.append(f"{label}: inventory owner differs from resolved owner evidence: {key!r}")
         elif item["owner_oid"] is None and item["owner_role"] is not None:
             errors.append(f"{label}: inventory owner name cannot exist without owner OID: {key!r}")
+    # Default ACLs use role OIDs, but PUBLIC is valid only as a grantee.
+    for i, row in enumerate(doc.get("default_acl_entries", [])):
+        context = f"default_acl_entries[{i}]"
+        if row["creating_role_oid"] == 0:
+            errors.append(f"{label}: {context} creating role OID must be a real role OID")
+        if row["grantor_oid"] == 0:
+            errors.append(f"{label}: {context} grantor OID cannot represent PUBLIC")
+        if row["grantee_oid"] == 0 and row["grantee"] not in (None, "PUBLIC"):
+            errors.append(f"{label}: {context} grantee OID 0 must be represented as PUBLIC")
+        if row["grantee_oid"] != 0 and row["grantee"] == "PUBLIC":
+            errors.append(f"{label}: {context} PUBLIC name requires grantee OID 0")
+        if row["global_scope"] and row["schema_name"] is not None:
+            errors.append(f"{label}: {context} global default ACL must not name a schema")
+        if not row["global_scope"] and not row["schema_name"]:
+            errors.append(f"{label}: {context} schema-scoped default ACL requires a schema name")
     acl_by_object = {}
     for row in doc.get("acl_entries", []):
         key = (row["object_type"], row["object_identity"])
