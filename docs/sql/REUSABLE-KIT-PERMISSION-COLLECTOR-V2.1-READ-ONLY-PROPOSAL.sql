@@ -174,8 +174,13 @@ ORDER BY n.nspname, t.typname;
 SELECT
   n.nspname AS object_identity,
   'schema' AS object_type,
-  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  x.grantee AS grantee_oid,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC'
+       WHEN grantee.oid IS NULL THEN NULL ELSE grantee.rolname END AS grantee,
+  x.grantor AS grantor_oid,
   grantor.rolname AS grantor,
+  CASE WHEN (x.grantee <> 0 AND grantee.oid IS NULL) OR grantor.oid IS NULL
+       THEN 'unresolved_role_name' ELSE 'resolved' END AS role_resolution_status,
   x.privilege_type AS privilege,
   x.is_grantable,
   CASE WHEN n.nspacl IS NULL THEN 'hardwired_default' ELSE 'object_acl' END AS source_acl,
@@ -185,15 +190,20 @@ CROSS JOIN LATERAL pg_catalog.aclexplode(
   COALESCE(n.nspacl, pg_catalog.acldefault('n', n.nspowner))
 ) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
-JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+LEFT JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
 ORDER BY n.nspname, grantee, grantor, privilege;
 
 -- Q9. Expanded relation/sequence ACL entries.
 SELECT
   format('%I.%I', n.nspname, c.relname) AS object_identity,
   CASE WHEN c.relkind = 'S' THEN 'sequence' ELSE 'relation' END AS object_type,
-  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  x.grantee AS grantee_oid,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC'
+       WHEN grantee.oid IS NULL THEN NULL ELSE grantee.rolname END AS grantee,
+  x.grantor AS grantor_oid,
   grantor.rolname AS grantor,
+  CASE WHEN (x.grantee <> 0 AND grantee.oid IS NULL) OR grantor.oid IS NULL
+       THEN 'unresolved_role_name' ELSE 'resolved' END AS role_resolution_status,
   x.privilege_type AS privilege,
   x.is_grantable,
   CASE WHEN c.relacl IS NULL THEN 'hardwired_default' ELSE 'object_acl' END AS source_acl,
@@ -207,7 +217,7 @@ CROSS JOIN LATERAL pg_catalog.aclexplode(
   ))
 ) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
-JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+LEFT JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
 WHERE c.relkind IN ('r','p','v','m','f','S')
 ORDER BY n.nspname, c.relname, grantee, grantor, privilege;
 
@@ -215,8 +225,13 @@ ORDER BY n.nspname, c.relname, grantee, grantor, privilege;
 SELECT
   format('%I.%I.%I', n.nspname, c.relname, a.attname) AS object_identity,
   'column' AS object_type,
-  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  x.grantee AS grantee_oid,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC'
+       WHEN grantee.oid IS NULL THEN NULL ELSE grantee.rolname END AS grantee,
+  x.grantor AS grantor_oid,
   grantor.rolname AS grantor,
+  CASE WHEN (x.grantee <> 0 AND grantee.oid IS NULL) OR grantor.oid IS NULL
+       THEN 'unresolved_role_name' ELSE 'resolved' END AS role_resolution_status,
   x.privilege_type AS privilege,
   x.is_grantable,
   CASE WHEN a.attacl IS NULL THEN 'hardwired_default' ELSE 'object_acl' END AS source_acl,
@@ -228,7 +243,7 @@ CROSS JOIN LATERAL pg_catalog.aclexplode(
   COALESCE(a.attacl, pg_catalog.acldefault('c', c.relowner))
 ) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
-JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+LEFT JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
 WHERE c.relkind IN ('r','p','v','m','f')
   AND a.attnum > 0 AND NOT a.attisdropped
 ORDER BY n.nspname, c.relname, a.attnum, grantee, grantor, privilege;
@@ -239,8 +254,13 @@ SELECT
   format('%I.%I(%s)', n.nspname, p.proname,
          pg_catalog.pg_get_function_identity_arguments(p.oid)) AS diagnostic_display_identity,
   'routine' AS object_type,
-  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  x.grantee AS grantee_oid,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC'
+       WHEN grantee.oid IS NULL THEN NULL ELSE grantee.rolname END AS grantee,
+  x.grantor AS grantor_oid,
   grantor.rolname AS grantor,
+  CASE WHEN (x.grantee <> 0 AND grantee.oid IS NULL) OR grantor.oid IS NULL
+       THEN 'unresolved_role_name' ELSE 'resolved' END AS role_resolution_status,
   x.privilege_type AS privilege,
   x.is_grantable,
   CASE WHEN p.proacl IS NULL THEN 'hardwired_default' ELSE 'object_acl' END AS source_acl,
@@ -251,7 +271,7 @@ CROSS JOIN LATERAL pg_catalog.aclexplode(
   COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
 ) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
-JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+LEFT JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
 ORDER BY n.nspname, p.proname, diagnostic_display_identity, grantee, grantor, privilege;
 
 -- Q12. Expanded type ACL entries.
@@ -259,8 +279,13 @@ SELECT
   format('%I.%I', n.nspname, t.typname) AS object_identity,
   pg_catalog.format_type(t.oid, NULL) AS diagnostic_formatted_type,
   'type' AS object_type,
-  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  x.grantee AS grantee_oid,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC'
+       WHEN grantee.oid IS NULL THEN NULL ELSE grantee.rolname END AS grantee,
+  x.grantor AS grantor_oid,
   grantor.rolname AS grantor,
+  CASE WHEN (x.grantee <> 0 AND grantee.oid IS NULL) OR grantor.oid IS NULL
+       THEN 'unresolved_role_name' ELSE 'resolved' END AS role_resolution_status,
   x.privilege_type AS privilege,
   x.is_grantable,
   CASE WHEN t.typacl IS NULL THEN 'hardwired_default' ELSE 'object_acl' END AS source_acl,
@@ -271,13 +296,14 @@ CROSS JOIN LATERAL pg_catalog.aclexplode(
   COALESCE(t.typacl, pg_catalog.acldefault('T', t.typowner))
 ) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
-JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+LEFT JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
 WHERE t.typtype IN ('d','e','r','m','c','p','b')
 ORDER BY n.nspname, t.typname, grantee, grantor, privilege;
 
 -- Q13. Default ACLs. Preserve creator role and global vs per-schema scope.
 -- These are future-object defaults, not current object ACLs.
 SELECT
+  d.defaclrole AS creating_role_oid,
   creator.rolname AS creating_role,
   CASE WHEN d.defaclnamespace = 0 THEN NULL ELSE n.nspname END AS schema_name,
   d.defaclnamespace = 0 AS global_scope,
@@ -289,16 +315,21 @@ SELECT
     WHEN 'n' THEN 'schema'
     ELSE 'unknown'
   END AS object_type,
-  CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE grantee.rolname END AS grantee,
+  x.grantee AS grantee_oid,
+  CASE WHEN x.grantee = 0 THEN 'PUBLIC'
+       WHEN grantee.oid IS NULL THEN NULL ELSE grantee.rolname END AS grantee,
+  x.grantor AS grantor_oid,
   grantor.rolname AS grantor,
+  CASE WHEN (x.grantee <> 0 AND grantee.oid IS NULL) OR grantor.oid IS NULL
+       THEN 'unresolved_role_name' ELSE 'resolved' END AS role_resolution_status,
   x.privilege_type AS privilege,
   x.is_grantable
 FROM pg_catalog.pg_default_acl AS d
-JOIN pg_catalog.pg_roles AS creator ON creator.oid = d.defaclrole
+LEFT JOIN pg_catalog.pg_roles AS creator ON creator.oid = d.defaclrole
 LEFT JOIN pg_catalog.pg_namespace AS n ON n.oid = d.defaclnamespace
 CROSS JOIN LATERAL pg_catalog.aclexplode(d.defaclacl) AS x
 LEFT JOIN pg_catalog.pg_roles AS grantee ON grantee.oid = x.grantee
-JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
+LEFT JOIN pg_catalog.pg_roles AS grantor ON grantor.oid = x.grantor
 ORDER BY creator.rolname, schema_name, object_type, grantee, grantor, privilege;
 
 -- Q14. Effective privilege probes for named principals on schemas.
