@@ -1,0 +1,76 @@
+"""Static guardrails for the PostgreSQL 17 collector proposal.
+
+These tests do not parse PostgreSQL grammar, connect to a database, or prove
+that the queries execute on Supabase. They only guard the review-only artifact
+against obvious write statements and required documentation regressions.
+"""
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SQL_PATH = ROOT / "docs/sql/REUSABLE-KIT-PERMISSION-COLLECTOR-V2.1-READ-ONLY-PROPOSAL.sql"
+
+
+def sql_statements(source: str) -> list[str]:
+    source = re.sub(r"/\\*[\\s\\S]*?\\*/", "", source)
+    source = re.sub(r"--[^\\n]*", "", source)
+    return [part.strip() for part in source.split(";") if part.strip()]
+
+
+class CollectorProposalStaticTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = SQL_PATH.read_text(encoding="utf-8")
+        cls.statements = sql_statements(cls.source)
+
+    def test_every_statement_is_select_or_with(self):
+        self.assertGreaterEqual(len(self.statements), 15)
+        for number, statement in enumerate(self.statements, start=1):
+            first_token = re.match(r"[A-Za-z]+", statement)
+            self.assertIsNotNone(first_token, f"statement {number} has no SQL verb")
+            self.assertIn(
+                first_token.group(0).upper(),
+                {"SELECT", "WITH"},
+                f"statement {number} is not read-only",
+            )
+
+    def test_no_mutating_sql_verbs(self):
+        forbidden = re.compile(
+            r"\\b(CREATE|ALTER|DROP|GRANT|REVOKE|INSERT|UPDATE|DELETE|"
+            r"TRUNCATE|MERGE|CALL|DO|COPY|VACUUM|ANALYZE|REFRESH)\\b",
+            re.IGNORECASE,
+        )
+        uncommented = re.sub(r"/\\*[\\s\\S]*?\\*/", "", self.source)
+        uncommented = re.sub(r"--[^\\n]*", "", uncommented)
+        self.assertIsNone(forbidden.search(uncommented))
+
+    def test_pg17_membership_options_are_collected(self):
+        self.assertIn("m.admin_option", self.source)
+        self.assertIn("m.inherit_option", self.source)
+        self.assertIn("m.set_option", self.source)
+
+    def test_acl_null_provenance_is_explicit(self):
+        for acl_column in ("n.nspacl", "c.relacl", "a.attacl", "p.proacl", "t.typacl"):
+            self.assertIn(f"{acl_column} IS NULL", self.source)
+
+    def test_effective_privilege_probes_are_separate_by_family(self):
+        for function_name in (
+            "has_schema_privilege",
+            "has_table_privilege",
+            "has_column_privilege",
+            "has_sequence_privilege",
+            "has_function_privilege",
+            "has_type_privilege",
+        ):
+            self.assertIn(function_name, self.source)
+
+    def test_review_only_and_pre_rls_limits_are_documented(self):
+        self.assertIn("NOT APPROVED FOR EXECUTION", self.source)
+        self.assertIn("pre-RLS", self.source)
+        self.assertIn("visibility", self.source.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()
