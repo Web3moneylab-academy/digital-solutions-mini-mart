@@ -85,6 +85,14 @@ class CollectorProposalStaticTests(unittest.TestCase):
         ):
             self.assertIn(function_name, self.source)
 
+    def test_type_identity_is_schema_qualified_and_routine_text_is_diagnostic(self):
+        self.assertIn("current_setting('search_path') AS capture_search_path", self.source)
+        self.assertIn("format('%I.%I', n.nspname, t.typname) AS object_identity", self.source)
+        self.assertIn("AS diagnostic_formatted_type", self.source)
+        self.assertIn("AS diagnostic_identity_arguments", self.source)
+        self.assertIn("must be normalized from", self.source)
+        self.assertIn("NOT yet the canonical cross-installation routine identity", self.source)
+
     def test_review_only_and_pre_rls_limits_are_documented(self):
         self.assertIn("NOT APPROVED FOR EXECUTION", self.source)
         self.assertIn("pre-RLS", self.source)
