@@ -35,3 +35,10 @@ No SQL is included or executed by this contract draft. No Supabase project is co
 
 ## Family capability and scope accounting
 Every one of the 13 family capability rows records an exact `observed_object_count`; the comparator reconciles it to `object_inventory`. A family outside `scope.required_object_families` must mark both ACL capture and effective checks `not_in_scope` and have a family-level exclusion-manifest decision. Its catalog inventory capability still needs to be complete so the count is evidence rather than an assumption. A family in scope may not be silently skipped; ACL/effective checks must be complete or explicitly not applicable. Per-family excluded-object counts are independently reconciled to excluded inventory rows.
+
+## Role-name resolution invariants
+Owner evidence preserves owner OID independently from role-name resolution. A null owner OID requires a null owner name and `not_applicable`; a non-null owner OID with no resolved name is `unresolved`; a resolved name is `resolved`. Configuration-parameter ACL evidence has no owner and must use null owner fields with `not_applicable` in the owner evidence section.
+
+ACL grantee and grantor OIDs are retained even when role-name lookup fails. Non-PUBLIC grantee and grantor names must agree with the combined resolution status. Grantee OID zero is PUBLIC; when its grantor name is unresolved, the dedicated `public_grantee_grantor_unresolved` status preserves both facts without discarding the ACL row.
+
+An inventory row marked `explicit` must have at least one corresponding ACL entry; ACL entries require `explicit` provenance. `not_applicable` inventory rows cannot carry ACL entries. Effective result methods must exactly match their coverage declaration, and `not_applicable` coverage cannot have a boolean result.
