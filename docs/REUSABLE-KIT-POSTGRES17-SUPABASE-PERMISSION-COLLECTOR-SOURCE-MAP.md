@@ -172,3 +172,8 @@ the revised contract and migration path have been reviewed.
    the named disposable Supabase project.
 5. Validate the captured result as a snapshot, review evidence completeness,
    and only then consider any production plan under separate authorization.
+
+
+## 9. Configuration-parameter schema boundary
+
+The v2.2 schema includes the configuration-parameter family but does not yet fully encode the proposed cluster-shared source identity, requested-versus-observed parameter names, raw ACL state/provenance, source-specific visibility, or inquiry-to-canonical-identity linkage. See [CONS-01 Parameter ACL Snapshot-Schema Gap Analysis](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-PARAMETER-ACL-SCHEMA-GAP-ANALYSIS.md). Do not infer that the existing family enum makes the capture contract complete, and do not modify the v2.2 schema in place.
