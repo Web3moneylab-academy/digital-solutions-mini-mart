@@ -181,3 +181,16 @@ Proposed compatibility direction:
 - Prefer a dedicated CONS-01 evidence area in v2.3, subject to a later accepted schema architecture decision.
 
 **State: Open; recommendations not accepted.** No v2.3 JSON Schema has been drafted. The v2.2 schema and specification remain unchanged. CONS-01-A and CONS-01-B remain open. No schema validation, parser, tests, SQL, database, Supabase, CI, production, merge, or deployment work was performed or authorized.
+
+
+## 14. CONS-01 — architecture and migration dependencies
+
+The [CONS-01 Architecture and Migration Dependency Review](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-ARCHITECTURE-AND-MIGRATION-DEPENDENCY-REVIEW.md) records the decision order and architecture alternatives.
+
+The proposed direction is a dedicated, separately versioned v2.3 parameter-ACL evidence area, reusing v2.2 capture metadata/capability concepts only where their semantics remain exact. This is not accepted; extending generic v2.2-shaped collections remains an alternative requiring proof against cluster-scope and raw-evidence invariants.
+
+The v2.2 compatibility assessment already completed is a static baseline review. It is not the final schema-freeze review. After CONS-01-A and CONS-01-B are independently accepted and source/collector visibility and driver behavior are evidenced, the team must finalize request/observation semantics, raw-to-expanded reconciliation, role resolution, effective inquiry linkage, cross-major behavior and loss-aware migration. Then refresh compatibility review and accept the field contract before any separately authorized JSON Schema drafting.
+
+Migration should distinguish preserved, mapped-with-provenance, unresolved-legacy and rejected/loss-report evidence. Successful conversion must not imply approval; equivalent downgrade must be rejected if material v2.3 evidence is lost.
+
+**State: Open; recommendations not accepted.** CONS-01-A and CONS-01-B remain open. Collector visibility/driver behavior remain unverified. No v2.3 JSON Schema is drafted. No change to the v2.2 schema or specification is authorized.
