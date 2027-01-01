@@ -157,3 +157,11 @@ Additional stop conditions:
 
 No live database, Supabase, SQL, collector, driver, or CI verification was performed. These additions remain documentation-only.
 
+## 12. CONS-01 collector source-map audit findings
+
+The documentation-only audit confirms that the source map describes the intended `pg_parameter_acl` source, cluster-shared scope, raw ACL evidence requirement, and conservative visibility principles. It does not establish the deployed collector behavior, live PostgreSQL version, actual collector role, hosted catalog visibility, driver handling, or authoritative cluster-source identity.
+
+See [CONS-01 Collector Source-Map Audit](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-COLLECTOR-SOURCE-MAP-AUDIT.md).
+
+The audit does not resolve CONS-01-A or CONS-01-B. Both remain open. Do not treat PostgreSQL 17.12 as a verified live target; the source map itself requires re-confirmation before any future capture. No live collector, database, Supabase, SQL, or driver inspection was performed.
+
