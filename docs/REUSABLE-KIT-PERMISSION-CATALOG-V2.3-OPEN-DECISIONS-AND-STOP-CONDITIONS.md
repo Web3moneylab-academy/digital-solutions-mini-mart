@@ -108,3 +108,22 @@ Evidence and capture requirements now specify preservation of raw `paracl`, clus
 Still open: actual collector interface/query, hosted Supabase version and visibility, cluster identity/lifecycle, snapshot schema support, cross-major alias policy, and effective-privilege principal matrix. See [CONS-01 Parameter ACL Capture Requirements](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-PARAMETER-ACL-CAPTURE-REQUIREMENTS.md).
 
 This entry does not approve SQL, live catalog access, parser implementation, tests against a live database, Supabase changes, CI edits, merge, or deployment.
+
+
+## 10. CONS-01 — v2.2 snapshot-schema gaps
+
+A documentation-only comparison of the v2.2 JSON Schema and design contract against the proposed parameter ACL capture requirements identified unresolved gaps:
+
+- No explicit cluster identity/lifecycle field for cluster-shared parameter ACL evidence.
+- `scope.parameter_names` does not distinguish requested names, observed canonical ACL-row names, and names confirmed by an independent parameter inventory.
+- The ACL provenance enum does not separately express every required row-presence and raw ACL state, including an explicit empty ACL state.
+- Per-entry `source_acl` cannot independently preserve raw ACL evidence when no expanded entry exists.
+- Global capture visibility does not alone prove visibility/completeness of `pg_parameter_acl`.
+- Generic object inventory does not explicitly identify cluster-shared source scope.
+- Effective inquiry tuples need stronger provenance linking the inquiry input to the canonical parameter identity, without conflating effective privileges with direct grants.
+
+See [CONS-01 Parameter ACL Snapshot-Schema Gap Analysis](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-PARAMETER-ACL-SCHEMA-GAP-ANALYSIS.md).
+
+**State: Open.** No v2.3 JSON Schema has been drafted or accepted. The v2.2 schema remains unchanged. A conservative design should model parameter ACL evidence only unless a separately specified parameter-inventory capability is approved. Cluster identity, requested/observed-name semantics, raw ACL states, source-level visibility, cluster-scope keys and effective-inquiry linkage must be decided before schema drafting.
+
+This remains documentation-only. No parser, serializer, tests, SQL, database, Supabase, production, CI, merge, or deployment work is authorized by this entry.
