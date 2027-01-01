@@ -136,4 +136,24 @@ For raw `paracl`, the assessment recommends retaining an opaque server-returned 
 
 **State: Proposed; not accepted.** See [CONS-01 Cluster Identity and Raw ACL Evidence Decision Assessment](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-CLUSTER-IDENTITY-AND-RAW-ACL-EVIDENCE-ASSESSMENT.md).
 
+## 11. CONS-01-A / CONS-01-B — explicit decision records
+
+The evidence assessment has been converted into two independent review decisions:
+
+| Decision ID | Exact question | Candidate recommendation | State |
+|---|---|---|---|
+| CONS-01-A | What authoritative identifier and lifecycle contract establish that captures came from the same logical PostgreSQL cluster source? | Collector-managed immutable source UUID; optional `system_identifier` as separate diagnostic lineage evidence | Open; not accepted |
+| CONS-01-B | What representation and state contract preserves source `paracl` independently from expanded ACL entries? | Opaque server-returned textual representation plus explicit NULL/empty/populated/unavailable state | Open; collector/driver behavior unverified |
+
+The review worksheet is [CONS-01 Decision Records and Acceptance Checklist](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-DECISION-RECORDS-AND-ACCEPTANCE-CHECKLIST.md). The recommendations must not be treated as defaults or used to draft the v2.3 JSON Schema until both decisions are separately accepted with the required evidence.
+
+Additional stop conditions:
+- Do not substitute database name, hostname, project slug, or OID for an authoritative cluster-source identifier.
+- Without an authoritative source ID, disable cross-capture portable matching rather than guessing.
+- Do not infer SQL NULL or an empty ACL from a missing catalog row or zero expanded rows.
+- Do not claim raw ACL completeness when the source value is unavailable or reconstructed by the client.
+- Do not treat public PostgreSQL documentation as proof that the hosted collector role can access the relevant source.
+- Keep v2.2 schema unchanged until the decisions and field-level compatibility review are accepted.
+
+No live database, Supabase, SQL, collector, driver, or CI verification was performed. These additions remain documentation-only.
 
