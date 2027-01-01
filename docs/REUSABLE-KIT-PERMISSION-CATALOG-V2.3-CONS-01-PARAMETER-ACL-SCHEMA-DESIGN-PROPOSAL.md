@@ -250,3 +250,14 @@ The previously requested exact approval for isolated RFC 8785 parser implementat
 - [v2.2 Design Contract](REUSABLE-KIT-PERMISSION-CATALOG-V2.2-SPEC.md)
 - [v2.2 JSON Schema](schemas/REUSABLE-KIT-PERMISSION-CATALOG-V2.2.schema.json)
 - [Open Decisions and Stop Conditions](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-OPEN-DECISIONS-AND-STOP-CONDITIONS.md)
+
+
+## 10. Architecture and migration dependency review
+
+The follow-up [CONS-01 Architecture and Migration Dependency Review](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-ARCHITECTURE-AND-MIGRATION-DEPENDENCY-REVIEW.md) records the proposed sequencing and architecture alternatives.
+
+Its current recommendation is a dedicated, separately versioned v2.3 parameter-ACL evidence area, while reusing v2.2 capture metadata and capability concepts only where semantics remain exact. This is not accepted. The generic-collection extension alternative remains open pending proof that cluster scope, raw ACL preservation, request provenance and inquiry linkage cannot be misinterpreted.
+
+The review also clarifies that the existing v2.2 compatibility assessment is a static baseline, not the final schema-freeze review. It must be refreshed after CONS-01-A, CONS-01-B and source/collector evidence are resolved. A future migration should be an explicit transformation with preserved, mapped-with-provenance, unresolved-legacy and rejected/loss-report outcomes; successful conversion alone must not confer approval.
+
+**State: Proposed; not accepted.** No v2.3 JSON Schema is drafted or authorized.
