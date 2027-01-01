@@ -58,3 +58,12 @@ This proposal does not authorize executable implementation or dependency install
 ## 7. PostgreSQL evidence addendum
 
 A cross-version upstream source review is recorded in [CONS-01 PostgreSQL Parameter-Name Evidence (16–18)](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-PARAMETER-IDENTITY-POSTGRES-EVIDENCE.md). It establishes that `pg_proc.proargnames` is available across PostgreSQL 16–18 and captures PostgreSQL's parsed/stored routine argument names. It does not establish that the Mini-Mart capture path exposes the field losslessly or validate the hosted environment. CONS-01 therefore remains proposed and not accepted; the actual capture query/API, argument-mode alignment, and hosted version still require verification.
+
+
+## 8. Corrected configuration-parameter evidence
+
+The PostgreSQL `pg_proc.proargnames` investigation recorded in the separately linked routine-argument addendum is not relevant to this decision and must not be used as evidence for configuration-parameter identity.
+
+The correct catalog is `pg_parameter_acl`. Its `parname` field stores the server-normalized parameter name for explicit parameter ACL records. PostgreSQL 16, 17 and 18 source code routes parameter ACL creation and lookup through `convert_GUC_name_for_parameter_acl()`, which applies obsolete-name mapping followed by ASCII-only lowercase conversion. See [CONS-01 Configuration-Parameter Catalog Evidence](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-CONFIGURATION-PARAMETER-CATALOG-EVIDENCE.md).
+
+The proposed comparison key is therefore the exact captured `pg_parameter_acl.parname` value, with no client-side normalization. The catalog does not preserve the original spelling supplied to the GRANT operation. It is cluster-shared and does not enumerate every runtime parameter; absence of an ACL row is not proof that the parameter is absent. The actual Mini-Mart capture query, catalog visibility, cluster scope and cross-version alias policy remain open. CONS-01 remains proposed and unaccepted.
