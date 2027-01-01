@@ -11,7 +11,7 @@
 | Routine and variadic signatures | Use PostgreSQL routine kind plus ordered `proargtypes` identities (IN, INOUT and VARIADIC inputs). OUT-only arguments are not signature identity. Record variadic metadata separately from identity. |
 | Collation | Do not include collation in type or routine signature identity. Collation dependencies/attributes are separate semantic evidence, not object identity. |
 | Database and source scope | Database name is only a logical key within an explicitly declared comparison scope. Every capture receives opaque source-database and capture UUIDs; no hostname, connection string or credential is stored. |
-| Parameter names | Preserve exact source spelling; use a server-reported canonical name as the comparison key where reliably available, otherwise leave logical identity unresolved. |
+| Parameter names | Use the exact server-stored `pg_parameter_acl.parname` value as the comparison key for captured parameter ACL records; do not apply client-side normalization. Preserve original input spelling only if separately available as provenance. Missing or unverified catalog evidence leaves identity unresolved. |
 | Canonical JSON | Adopt RFC 8785 JSON Canonicalization Scheme (JCS), UTF-8 bytes, then SHA-256. Pin the implementation and publish vectors. Identity payloads avoid floating-point numbers. |
 
 ## 2. Relation family
@@ -152,7 +152,7 @@ These are initial serialization vectors, not a complete test suite. Before imple
 9. Collation changes do not change object identity; they are not silently discarded if captured as semantic evidence.
 10. Equal database names without equal explicit comparison scope cannot establish cross-source equivalence.
 11. Source OIDs cannot be joined across different capture IDs.
-12. Parameter comparison keys fold ASCII case only and preserve original spelling.
+12. For captured parameter ACL records, the comparison key is the exact server-stored `pg_parameter_acl.parname`; no client-side case folding or Unicode normalization is applied. Original input spelling is not recoverable from that catalog field. Test old-name alias mapping, catalog absence, and cluster-shared scope separately.
 13. RFC 8785 canonical bytes and SHA-256 match all published vectors.
 14. Duplicate JSON keys, invalid Unicode and unsupported numeric forms are rejected before digesting.
 15. Digest mismatch, algorithm mismatch or canonicalization-version mismatch fails closed.
@@ -189,3 +189,8 @@ PostgreSQL catalog references must be checked for every supported major version 
 ## 13. Safety boundary
 
 This decision record is not implementation approval. No schema/comparator changes, SQL, network/database access, Supabase changes, permission changes, merge, deployment or release are performed by this document.
+
+
+## 13. CONS-01 configuration-parameter evidence correction
+
+The authoritative source review is recorded in [CONS-01 Configuration-Parameter Catalog Evidence](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-CONFIGURATION-PARAMETER-CATALOG-EVIDENCE.md). The `pg_proc.proargnames` evidence concerns routine arguments and is out of scope for configuration-parameter identity. The `pg_parameter_acl.parname` value is the proposed server-normalized key for explicit parameter ACL entries; the Mini-Mart capture path and hosted visibility remain unverified. This decision record remains proposed, not accepted.
