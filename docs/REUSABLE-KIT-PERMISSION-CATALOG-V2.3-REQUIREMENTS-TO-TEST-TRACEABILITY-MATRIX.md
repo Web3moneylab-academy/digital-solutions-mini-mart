@@ -116,3 +116,29 @@ Do not label a check “passed” unless its command was actually run and its re
 The v2.2 schema already models the configuration-parameter family, ACL entries, family capabilities and effective-privilege tuples. However, the proposed parameter ACL requirements still need explicit schema-level traceability for cluster identity, requested-versus-observed names, row-presence/raw ACL states, raw ACL evidence independent of expanded entries, source-level catalog visibility, cluster-scope object identity, and effective-inquiry input linkage.
 
 These are documentation requirements only; no executable tests or schema changes have been created. Track the detailed gaps in [CONS-01 Parameter ACL Snapshot-Schema Gap Analysis](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-PARAMETER-ACL-SCHEMA-GAP-ANALYSIS.md).
+
+## 8. CONS-01 decision and evidence traceability
+
+The following rows track the schema-design prerequisites separately from the offline parser test plan. They are documentation acceptance criteria, not executable tests, and must not be marked passed without the stated evidence.
+
+| Requirement area | Required contract | Current evidence | Acceptance evidence still required | State |
+|---|---|---|---|---|
+| Cluster-source identity | Stable logical source identity for cluster-shared parameter ACL captures; no guessed fallback | PostgreSQL documents `pg_parameter_acl` as cluster-shared; `system_identifier` is a candidate diagnostic | Trusted ID authority, uniqueness/persistence, replica/failover, clone/restore/fork/PITR/migration lifecycle, no-ID behavior, privacy review | Open |
+| Raw ACL source preservation | Preserve source `paracl` independently of expanded ACL entries | PostgreSQL catalog type is `aclitem[]`; opaque textual representation and ordered structured representation assessed | Exact representation contract, PostgreSQL version scope, driver behavior, no client reconstruction, cross-major policy | Open |
+| Raw ACL state distinction | Distinguish observed SQL NULL, empty array, populated array, unavailable evidence, and no catalog row | State semantics proposed in CONS-01 decision packet | Version-specific fixtures and driver-level NULL/empty proof; no-row semantics tested independently | Open |
+| ACL expansion reconciliation | Expanded grant rows supplement rather than replace raw source evidence | Capture requirements and schema proposal describe separate raw and normalized evidence | Fixtures covering PUBLIC, grantor/grantee, quoted roles, grant options, SET and ALTER SYSTEM; reconciliation rules | Open |
+| Source visibility | Report whether the specific parameter ACL source was visible and complete | General capture visibility identified as insufficient | Actual supported hosted version and collector-role visibility evidence; explicit partial/unavailable outcome | Open |
+| Schema compatibility | v2.3 model must not silently reinterpret v2.2 fields | Gap analysis and candidate schema proposal exist | Accepted CONS-01-A/B decisions, field-level compatibility review, migration/reader behavior, reviewer sign-off | Blocked |
+| Collector integration | Collector must provide the agreed source identity and raw evidence without weakening provenance | No collector query or interface verified | Separate approved collector design, least-privilege access evidence, driver contract, offline fixture contract | Blocked |
+
+### 8.1 CONS-01 decision packet
+
+The authoritative review worksheet is [CONS-01 Decision Records and Acceptance Checklist](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-DECISION-RECORDS-AND-ACCEPTANCE-CHECKLIST.md).
+
+- CONS-01-A (logical cluster-source identity): **Open**.
+- CONS-01-B (raw parameter ACL representation): **Open**.
+- Neither recommendation is accepted.
+- No v2.3 JSON Schema has been drafted or accepted.
+- The v2.2 schema remains unchanged.
+- No collector SQL, database query, hosted-platform visibility check, or driver fixture has been executed.
+
