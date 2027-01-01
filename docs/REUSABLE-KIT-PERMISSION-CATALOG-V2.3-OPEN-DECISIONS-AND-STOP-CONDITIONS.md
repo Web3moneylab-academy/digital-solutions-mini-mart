@@ -1,8 +1,8 @@
 # Mini-Mart Permission Catalog v2.3 — Open Decisions and Stop Conditions
 
-**Status:** Documentation-only decision register.  
-**Target branch:** `product-kit-foundation`  
-**Scope:** v2.3 permission-catalog identity and offline verification planning.  
+**Status:** Documentation-only decision register.
+**Target branch:** `product-kit-foundation`
+**Scope:** v2.3 permission-catalog identity and offline verification planning.
 **Authority:** This register records unresolved design questions; it does not approve implementation or production changes.
 
 ## 1. How to use this register
@@ -96,3 +96,15 @@ Do not change a status to **Accepted** without the decision rationale and eviden
 ## 8. Current conclusion
 
 The identity model is substantially documented, but several catalog edge cases and comparison semantics remain open. The parser implementation remains blocked by the explicit approval gate. This register creates no authority to install dependencies, edit executable files, change CI, access a database, run SQL, modify Supabase, or touch production.
+
+## 9. CONS-01 — Configuration-parameter ACL capture
+
+**State: Proposed; not accepted.**
+
+The proposed source is cluster-shared `pg_parameter_acl`. The exact captured `parname` is the proposed comparison key; no client-side normalization is permitted. The catalog is not a runtime parameter inventory, and a missing row cannot establish parameter absence.
+
+Evidence and capture requirements now specify preservation of raw `paracl`, cluster-level scope, NULL/empty/absent/incomplete distinctions, ACL expansion (grantor, grantee, privilege, grantability), PUBLIC representation, SET and ALTER SYSTEM privileges, and independent `has_parameter_privilege` inquiries.
+
+Still open: actual collector interface/query, hosted Supabase version and visibility, cluster identity/lifecycle, snapshot schema support, cross-major alias policy, and effective-privilege principal matrix. See [CONS-01 Parameter ACL Capture Requirements](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-PARAMETER-ACL-CAPTURE-REQUIREMENTS.md).
+
+This entry does not approve SQL, live catalog access, parser implementation, tests against a live database, Supabase changes, CI edits, merge, or deployment.
