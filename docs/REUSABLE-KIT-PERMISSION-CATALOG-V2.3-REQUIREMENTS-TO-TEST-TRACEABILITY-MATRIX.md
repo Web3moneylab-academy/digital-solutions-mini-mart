@@ -109,3 +109,10 @@ Do not label a check “passed” unless its command was actually run and its re
 - [Expanded canonical identity test vectors](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-EXPANDED-CANONICAL-IDENTITY-TEST-VECTORS.md)
 - [Pre-implementation audit checklist](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-PRE-IMPLEMENTATION-AUDIT-CHECKLIST.md)
 - [Offline RFC 8785 implementation proposal](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-OFFLINE-RFC8785-TEST-IMPLEMENTATION-PROPOSAL.md)
+
+
+## 7. CONS-01 schema traceability gap
+
+The v2.2 schema already models the configuration-parameter family, ACL entries, family capabilities and effective-privilege tuples. However, the proposed parameter ACL requirements still need explicit schema-level traceability for cluster identity, requested-versus-observed names, row-presence/raw ACL states, raw ACL evidence independent of expanded entries, source-level catalog visibility, cluster-scope object identity, and effective-inquiry input linkage.
+
+These are documentation requirements only; no executable tests or schema changes have been created. Track the detailed gaps in [CONS-01 Parameter ACL Snapshot-Schema Gap Analysis](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-PARAMETER-ACL-SCHEMA-GAP-ANALYSIS.md).
