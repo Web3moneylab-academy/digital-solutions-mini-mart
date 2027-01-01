@@ -53,3 +53,8 @@ No reviewer approval or decision date is asserted in this document. The proposal
 ## 6. Authorization boundary
 
 This proposal does not authorize executable implementation or dependency installation. The parser approval gate remains blocked. CI/workflow edits require separate approval. SQL, database, Supabase, production, merge, and deployment remain unauthorized.
+
+
+## 7. PostgreSQL evidence addendum
+
+A cross-version upstream source review is recorded in [CONS-01 PostgreSQL Parameter-Name Evidence (16–18)](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-PARAMETER-IDENTITY-POSTGRES-EVIDENCE.md). It establishes that `pg_proc.proargnames` is available across PostgreSQL 16–18 and captures PostgreSQL's parsed/stored routine argument names. It does not establish that the Mini-Mart capture path exposes the field losslessly or validate the hosted environment. CONS-01 therefore remains proposed and not accepted; the actual capture query/API, argument-mode alignment, and hosted version still require verification.
