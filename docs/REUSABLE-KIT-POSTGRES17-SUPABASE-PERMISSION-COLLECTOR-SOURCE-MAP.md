@@ -23,7 +23,7 @@ row required by the contract.
 | Type ACLs and ownership | `pg_type` joined to namespace and owner role | Include relevant application-defined types and distinguish array/composite/domain/enum/range types. Avoid counting automatically generated row types as unrelated application objects. |
 | Object ACL expansion | `aclexplode(aclitem[])` | Preserve grantor, grantee, privilege type and grantability. Map grantee OID 0 to literal `PUBLIC`; resolve other OIDs to role names. |
 | Default ACLs | `pg_default_acl` joined to creating role, namespace (when nonzero), and grantor/grantee roles | Preserve creator role and distinguish global rows (`defaclnamespace = 0`) from schema-specific rows. Expand `defaclacl`; do not infer defaults from an object's current ACL. |
-| Configuration-parameter ACLs | `pg_parameter_acl` | Capture `parname` and `paracl` as cluster-shared parameter-ACL evidence. `parname` is the server-normalized key; do not client-normalize it. The catalog records parameters with explicit ACL records, not every runtime parameter. Distinguish no catalog row from a confirmed parameter inventory. Verify visibility and cluster scope; see the v2.3 CONS-01 evidence addendum. |
+| Configuration-parameter ACLs | `pg_parameter_acl` | Capture `parname` and raw `paracl` as cluster-shared parameter-ACL evidence. `parname` is the server-normalized key; do not client-normalize it. The catalog records parameters with explicit ACL records, not every runtime parameter. Distinguish no catalog row from a confirmed parameter inventory; preserve cluster scope and visibility status. See [CONS-01 Parameter ACL Capture Requirements](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-PARAMETER-ACL-CAPTURE-REQUIREMENTS.md). |
 | Effective privileges | PostgreSQL `has_*_privilege` inquiry functions | Evaluate explicit principal/object/privilege tuples. Store the exact function/method used and coverage status. These checks do not evaluate RLS row predicates. |
 
 ## 2. ACL provenance and NULL handling
@@ -95,6 +95,7 @@ The planned inquiry functions include:
 | Sequence | `has_sequence_privilege` | Keep sequence USAGE/SELECT/UPDATE distinctions. |
 | Function/procedure | `has_function_privilege` | Check EXECUTE and routine identity; does not prove SECURITY DEFINER safety. |
 | Type | `has_type_privilege` | Include only type privileges supported by the engine. |
+| Configuration parameter | `has_parameter_privilege` | Check explicit principal × captured parameter × SET/ALTER SYSTEM tuples. This is effective inquiry evidence, not a substitute for raw `pg_parameter_acl` rows or a parameter inventory. |
 
 The principal matrix is a reviewed application list, not every platform role.
 Candidate principals include `anon`, `authenticated`, `service_role`,
@@ -148,8 +149,13 @@ the v2 snapshot remains `incomplete` or `pending_review`.
 5. **Platform exclusions:** persist a reviewed exclusion manifest/version and
    report excluded object counts by family; avoid treating exclusions as
    successful coverage.
-6. **RLS boundary:** explicitly label effective ACL results as pre-RLS privilege
-   checks. RLS acceptance remains a separate test suite.
+6. **RLS boundary:** explicitly label effective ACL results as pre-RLS
+   privilege checks. RLS acceptance remains a separate test suite.
+7. **Cluster-shared parameter ACLs:** ensure the snapshot contract can store
+   `pg_parameter_acl` outside a database-local object namespace and preserve
+   the distinct states for absent rows, incomplete visibility, NULL ACL, and
+   explicit ACL entries. Do not alter the v2 schema until a versioned
+   migration is reviewed.
 
 These are contract/design issues. Do not change the schema or comparator until
 the revised contract and migration path have been reviewed.
@@ -164,18 +170,5 @@ the revised contract and migration path have been reviewed.
    guards and incomplete-visibility behaviour.
 4. Request separate explicit approval before running that read-only query on
    the named disposable Supabase project.
-5. Validate the captured result as a snapshot, review exclusions and visibility,
-   then compare it against an independently approved baseline only after
-   human security review.
-
-## 9. Authorization boundary
-
-This design document authorizes no database connection or SQL execution,
-including SELECT-only inspection. It authorizes no role, ACL, ownership,
-default-privilege, schema, or application change. It authorizes no production
-work, merge, deployment, or release.
-
-
-## 10. Configuration-parameter ACL source note
-
-For the v2.3 `configuration_parameter` family, `pg_parameter_acl` is the catalog source for parameter names and ACLs. The catalog is shared across databases in the cluster. PostgreSQL 16–18 normalize `parname` through `convert_GUC_name_for_parameter_acl()`, including old-name alias mapping and ASCII-only lowercase conversion. This is a source-map design note, not approved collector SQL. Do not infer that missing rows mean a parameter is absent or that catalog visibility is complete. The exact capture query and hosted Supabase visibility require separate review and approval.
+5. Validate the captured result as a snapshot, review evidence completeness,
+   and only then consider any production plan under separate authorization.
