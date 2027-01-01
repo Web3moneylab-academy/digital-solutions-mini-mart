@@ -127,3 +127,13 @@ See [CONS-01 Parameter ACL Snapshot-Schema Gap Analysis](REUSABLE-KIT-PERMISSION
 **State: Open.** No v2.3 JSON Schema has been drafted or accepted. The v2.2 schema remains unchanged. A conservative design should model parameter ACL evidence only unless a separately specified parameter-inventory capability is approved. Cluster identity, requested/observed-name semantics, raw ACL states, source-level visibility, cluster-scope keys and effective-inquiry linkage must be decided before schema drafting.
 
 This remains documentation-only. No parser, serializer, tests, SQL, database, Supabase, production, CI, merge, or deployment work is authorized by this entry.
+
+### 10. CONS-01 — cluster identity and raw ACL evidence assessment
+
+The follow-up evidence assessment records PostgreSQL's documented cluster-shared `pg_parameter_acl` scope and evaluates `pg_control_system().system_identifier` as a candidate diagnostic. It does not accept that value as the sole portable cluster identity. A collector-managed immutable source UUID is recommended for review, with clone/restore/fork lifecycle rules still required.
+
+For raw `paracl`, the assessment recommends retaining an opaque server-returned textual representation with a separate NULL/empty/populated/unavailable state. The exact collector and driver behavior remains unverified; no SQL or database check was run.
+
+**State: Proposed; not accepted.** See [CONS-01 Cluster Identity and Raw ACL Evidence Decision Assessment](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-CLUSTER-IDENTITY-AND-RAW-ACL-EVIDENCE-ASSESSMENT.md).
+
+
