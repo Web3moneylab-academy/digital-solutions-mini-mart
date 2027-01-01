@@ -165,3 +165,19 @@ See [CONS-01 Collector Source-Map Audit](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CO
 
 The audit does not resolve CONS-01-A or CONS-01-B. Both remain open. Do not treat PostgreSQL 17.12 as a verified live target; the source map itself requires re-confirmation before any future capture. No live collector, database, Supabase, SQL, or driver inspection was performed.
 
+
+
+## 13. CONS-01 — v2.2 snapshot compatibility assessment
+
+A documentation-only field-level comparison of the v2.2 JSON Schema and design contract against the proposed CONS-01 model has been recorded in [CONS-01 v2.2 Snapshot Compatibility Assessment](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-V2.2-COMPATIBILITY-ASSESSMENT.md).
+
+The assessment confirms that v2.2 has reusable structural support for the configuration-parameter family, engine/capture metadata, family capability statuses, expanded ACL entries, PUBLIC grantees, and effective privilege results. It also confirms that v2.2 cannot unambiguously represent cluster-source identity, requested versus observed parameter names, independent raw ACL state/value, source-specific `pg_parameter_acl` visibility, explicit cluster scope, and effective-inquiry input-to-canonical-record provenance.
+
+Proposed compatibility direction:
+- Keep v2.2 immutable and separately version v2.3.
+- Reuse v2.2 concepts only where their semantics remain exact.
+- Treat v2.2-to-v2.3 migration as explicit and loss-aware; never infer missing raw ACL states, canonical names, cluster identity, or source visibility.
+- Reject an “equivalent” downgrade when v2.3 evidence would be lost.
+- Prefer a dedicated CONS-01 evidence area in v2.3, subject to a later accepted schema architecture decision.
+
+**State: Open; recommendations not accepted.** No v2.3 JSON Schema has been drafted. The v2.2 schema and specification remain unchanged. CONS-01-A and CONS-01-B remain open. No schema validation, parser, tests, SQL, database, Supabase, CI, production, merge, or deployment work was performed or authorized.
