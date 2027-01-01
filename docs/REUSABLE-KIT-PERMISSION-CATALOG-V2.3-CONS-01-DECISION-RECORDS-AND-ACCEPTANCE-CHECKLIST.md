@@ -144,3 +144,18 @@ The candidate directions below are recommendations for review. They are not acce
 - [CONS-01 parameter ACL capture requirements](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-PARAMETER-ACL-CAPTURE-REQUIREMENTS.md)
 - [Open decisions and stop conditions](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-OPEN-DECISIONS-AND-STOP-CONDITIONS.md)
 - [Requirements-to-test traceability matrix](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-REQUIREMENTS-TO-TEST-TRACEABILITY-MATRIX.md)
+
+
+## 7. Architecture and migration dependency review
+
+The [CONS-01 Architecture and Migration Dependency Review](REUSABLE-KIT-PERMISSION-CATALOG-V2.3-CONS-01-ARCHITECTURE-AND-MIGRATION-DEPENDENCY-REVIEW.md) documents the dependency order after CONS-01-A and CONS-01-B.
+
+The key sequencing rule is that A and B must be accepted independently; actual source-specific collector visibility and driver semantics must then be evidenced; request/observation, raw/expanded ACL, role-resolution and effective-inquiry semantics must be finalized; only then can the architecture and loss-aware migration contract be frozen and the compatibility review refreshed. JSON Schema drafting remains a later, separately authorized step.
+
+The dedicated v2.3 CONS-01 evidence-area design is a candidate recommendation only. The alternative of extending generic v2.2-shaped collections remains open. The migration proposal requires explicit classifications for preserved, mapped-with-provenance, unresolved-legacy, and rejected/loss-report evidence. Conversion success does not imply baseline approval.
+
+This section does not change either decision outcome:
+- CONS-01-A: **OPEN**.
+- CONS-01-B: **OPEN**.
+- Hosted collector visibility and driver behavior: **NOT VERIFIED**.
+- v2.3 JSON Schema: **NOT DRAFTED**.
