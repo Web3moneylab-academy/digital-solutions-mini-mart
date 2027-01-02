@@ -268,16 +268,18 @@ The two CSV exporters prefix values beginning directly with selected formula cha
 - No dashboard/report DOM dependency in invitation-only flow.
 
 ### V3-13 — Payment capture and receipt semantics
-**Priority:** High
-**Classification:** Design decision required
+**Priority:** Blocker for first release
+**Classification:** User-approved requirement
 
-The checkout request sends `p_amount_paid: null`; the UI records a payment method but has no tendered amount, change-due or settlement reference flow.
+The checkout request sends `p_amount_paid: null`; the UI records a payment method but has no tendered amount, change-due or settlement reference flow. The user approved support for cash tender/change, staff-recorded POS and bank transfer, split payments, and an explicit distinction between recorded and independently verified settlement.
 
 **Required outcome**
-- Decide whether cash sales require amount tendered and change due.
-- Define POS and transfer as recorded payment methods or independently verified settlement states.
-- Do not label a transfer as bank-confirmed unless there is an actual verification integration.
-- Define split payments, partial payments, refunds and receipt status if required.
+- Cash payments must capture amount tendered and calculate change due; reject an insufficient tender amount for a fully paid cash sale.
+- Support POS and bank-transfer payments as staff-recorded payment methods unless a genuine provider/bank verification integration confirms settlement.
+- Support split payments across the enabled methods and require payment allocations to reconcile to the sale amount under the agreed rounding rules.
+- Represent payment status explicitly so `recorded` is never displayed as `verified` or `settled` without independent evidence.
+- Preserve payment method, amount, actor, timestamp and any supplied reference for each payment component.
+- Define refunds, partial payments and receipt status consistently before implementation.
 
 **Acceptance evidence**
 - Agreed payment state model and receipt wording.
@@ -359,7 +361,7 @@ No gate is marked passed by this specification. No test has been run.
 2. **RESOLVED — Manager permissions for products, voids, restore and critical settings.** Managers may add, edit and archive products and void completed sales with a mandatory reason and audit trail. Backup restoration and changes to critical shop settings are owner-only. Staff cannot perform these manager/owner actions. Server-side authorization must enforce these rules; hiding controls is not sufficient. This approval is a product-policy decision only and does not authorize implementation or database/production activity.
 3. **RESOLVED — Staff data visibility.** Staff may view only their own sales and expenses. Managers and owners may view shop-wide sales and expenses, including staff records. Enforce this restriction at the database/API boundary for list, detail, export, reporting and direct record access; client-side filtering alone is insufficient. This is a product-policy decision only and does not authorize implementation or database/production activity.
 4. **RESOLVED — Complete stock movement ledger for first release.** Every stock change must be recorded, including opening stock, purchases/restocks, sale deductions, void reversals, damaged/expired goods and manual corrections/adjustments. Each movement must retain business, product, actor, timestamp, quantity delta, reason/type and source transaction where applicable. Current stock must be reconcilable against the ledger. No direct stock quantity edit may bypass ledger recording. This is a product requirement decision only and does not authorize implementation or database/production activity.
-5. Which payment behaviors are required at launch: cash tender/change, POS recording, bank transfer recording, split payments or verified settlement?
+5. **RESOLVED — First-release payment model.** The user approved cash payments with amount tendered and change due; POS and bank-transfer payments recorded by staff; split payments across supported methods; and explicit payment status distinguishing staff-recorded payments from independently verified settlement. A transfer or POS entry must not be labelled verified/settled without actual verification evidence. Payment allocations must reconcile to the sale amount. This is a product requirement decision only and does not authorize implementation or database/production activity.
 6. Should backup export include archived products, stock movements and audit history, and should it be owner-only?
 
 These are product-policy questions; do not silently infer answers from current UI behavior.
