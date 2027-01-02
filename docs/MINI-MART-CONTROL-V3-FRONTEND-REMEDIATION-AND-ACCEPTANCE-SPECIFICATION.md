@@ -355,7 +355,7 @@ No gate is marked passed by this specification. No test has been run.
 
 ## 8. Decisions required before implementation
 
-1. Is V3 intended for one fixed shop installation or a reusable multi-business product?
+1. **RESOLVED — Reusable multi-business product.** The user approved option B: multiple independent shops must be able to register and use the platform, with each business's products, sales, expenses, staff, reports and backups isolated from other businesses. Business-level data isolation and server-enforced authorization are foundational requirements. This is a product-direction decision only; it does not authorize implementation or any database/production activity.
 2. Should managers be allowed to restore backups, void sales, edit products and change shop settings, or should some actions remain owner-only?
 3. Should staff see only their own sales/expenses, or all shop records?
 4. Is a complete stock movement ledger required for the first release?
