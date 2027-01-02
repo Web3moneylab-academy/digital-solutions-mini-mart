@@ -303,15 +303,15 @@ Some operations use browser alerts while others use message regions. A committed
 
 ## 5. Proposed role matrix for review
 
-This is a partial role policy accepted by the user for the actions explicitly decided below; remaining rows marked proposed remain undecided.
+This role policy incorporates the user-approved decisions recorded below; rows still marked proposed remain undecided.
 
 | Capability | Staff | Manager | Owner |
 |---|---:|---:|---:|
 | View sale screen and create sales | Proposed yes | Proposed yes | Yes |
-| View own sales | Proposed yes | Yes | Yes |
-| View all staff sales | No by default | Proposed yes | Yes |
+| View own sales | Yes | Yes | Yes |
+| View all staff sales | No | Yes | Yes |
 | Record expenses | Proposed yes | Proposed yes | Yes |
-| View all expenses | No by default | Proposed yes | Yes |
+| View all expenses | No | Yes | Yes |
 | Add/edit/archive products | No by default | Yes | Yes |
 | Void completed sales | No by default | Yes, with a mandatory reason and audit trail | Yes |
 | Change critical shop settings | No | No | Yes |
@@ -357,7 +357,7 @@ No gate is marked passed by this specification. No test has been run.
 
 1. **RESOLVED — Reusable multi-business product.** The user approved option B: multiple independent shops must be able to register and use the platform, with each business's products, sales, expenses, staff, reports and backups isolated from other businesses. Business-level data isolation and server-enforced authorization are foundational requirements. This is a product-direction decision only; it does not authorize implementation or any database/production activity.
 2. **RESOLVED — Manager permissions for products, voids, restore and critical settings.** Managers may add, edit and archive products and void completed sales with a mandatory reason and audit trail. Backup restoration and changes to critical shop settings are owner-only. Staff cannot perform these manager/owner actions. Server-side authorization must enforce these rules; hiding controls is not sufficient. This approval is a product-policy decision only and does not authorize implementation or database/production activity.
-3. Should staff see only their own sales/expenses, or all shop records?
+3. **RESOLVED — Staff data visibility.** Staff may view only their own sales and expenses. Managers and owners may view shop-wide sales and expenses, including staff records. Enforce this restriction at the database/API boundary for list, detail, export, reporting and direct record access; client-side filtering alone is insufficient. This is a product-policy decision only and does not authorize implementation or database/production activity.
 4. Is a complete stock movement ledger required for the first release?
 5. Which payment behaviors are required at launch: cash tender/change, POS recording, bank transfer recording, split payments or verified settlement?
 6. Should backup export include archived products, stock movements and audit history, and should it be owner-only?
