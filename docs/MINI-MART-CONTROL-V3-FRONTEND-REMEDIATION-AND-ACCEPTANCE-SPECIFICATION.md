@@ -128,14 +128,16 @@ The business record includes a timezone field, but `localDay()` uses the device'
 
 ### V3-05 — Complete, versioned backup and safe restore
 **Priority:** Blocker
-**Classification:** Confirmed frontend limitation + database verification required
+**Classification:** User-approved requirement + confirmed frontend limitation + database verification required
 
 The export serializes only currently loaded arrays. Product loading filters to active products; sales and expenses are limited to 500. The payload has no schema version. Restore checks only business ID and three arrays before calling an RPC.
 
 **Required outcome**
 - Define a versioned backup format with schema version, export timestamp, business identity and declared record counts.
-- Export all required records, including archived products and complete historical sales, sale items, expenses and stock movement/audit records where included in the agreed backup scope.
-- Decide explicitly whether membership, settings, receipts, idempotency keys and other operational records are included or intentionally excluded.
+- Export active and archived products, complete historical sales and sale items, expenses, the complete stock movement ledger and audit history.
+- Backup export and restoration are owner-only; managers and staff must be denied by server-side authorization as well as the UI.
+- Include business identity and the records required to preserve referential integrity, while excluding secrets, authentication credentials and privileged membership/role changes unless a separately reviewed design explicitly permits them.
+- Document any excluded operational records, including settings, receipts and idempotency metadata, and define how restore handles them safely.
 - Validate file size, record counts, types, required fields, relationships, business ownership and supported schema version before any writes.
 - Restore atomically, with deterministic duplicate handling and a complete summary of inserted, skipped and rejected records.
 - Prevent restoring privileged identity/membership or audit fields from untrusted payloads unless a separately approved import design explicitly allows them.
@@ -146,7 +148,7 @@ The export serializes only currently loaded arrays. Product loading filters to a
 - Export completeness reconciliation against server-side counts.
 - Malformed, oversized, wrong-business, duplicate and cross-business payload tests.
 - Repeat-restore and injected-failure tests proving deterministic and atomic outcomes.
-- Owner/manager/staff authorization tests.
+- Owner/manager/staff authorization tests proving export and restore are owner-only.
 
 ### V3-06 — Align restore authorization
 **Priority:** High
@@ -362,7 +364,7 @@ No gate is marked passed by this specification. No test has been run.
 3. **RESOLVED — Staff data visibility.** Staff may view only their own sales and expenses. Managers and owners may view shop-wide sales and expenses, including staff records. Enforce this restriction at the database/API boundary for list, detail, export, reporting and direct record access; client-side filtering alone is insufficient. This is a product-policy decision only and does not authorize implementation or database/production activity.
 4. **RESOLVED — Complete stock movement ledger for first release.** Every stock change must be recorded, including opening stock, purchases/restocks, sale deductions, void reversals, damaged/expired goods and manual corrections/adjustments. Each movement must retain business, product, actor, timestamp, quantity delta, reason/type and source transaction where applicable. Current stock must be reconcilable against the ledger. No direct stock quantity edit may bypass ledger recording. This is a product requirement decision only and does not authorize implementation or database/production activity.
 5. **RESOLVED — First-release payment model.** The user approved cash payments with amount tendered and change due; POS and bank-transfer payments recorded by staff; split payments across supported methods; and explicit payment status distinguishing staff-recorded payments from independently verified settlement. A transfer or POS entry must not be labelled verified/settled without actual verification evidence. Payment allocations must reconcile to the sale amount. This is a product requirement decision only and does not authorize implementation or database/production activity.
-6. Should backup export include archived products, stock movements and audit history, and should it be owner-only?
+6. **RESOLVED — Backup scope and authorization.** The user approved a complete backup containing active and archived products, complete sales and sale items, expenses, stock movement history and audit history. Both export and restore are owner-only. Restore must validate business ownership and backup integrity before writing. Server-side authorization must enforce owner-only access. Secrets, authentication credentials and privileged membership/role changes must not be imported from an untrusted backup; any other exclusions must be explicitly documented. This is a product requirement decision only and does not authorize implementation or database/production activity.
 
 These are product-policy questions; do not silently infer answers from current UI behavior.
 
