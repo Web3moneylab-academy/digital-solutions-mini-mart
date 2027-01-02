@@ -303,7 +303,7 @@ Some operations use browser alerts while others use message regions. A committed
 
 ## 5. Proposed role matrix for review
 
-This is a discussion draft, not an accepted authorization policy.
+This is a partial role policy accepted by the user for the actions explicitly decided below; remaining rows marked proposed remain undecided.
 
 | Capability | Staff | Manager | Owner |
 |---|---:|---:|---:|
@@ -312,12 +312,12 @@ This is a discussion draft, not an accepted authorization policy.
 | View all staff sales | No by default | Proposed yes | Yes |
 | Record expenses | Proposed yes | Proposed yes | Yes |
 | View all expenses | No by default | Proposed yes | Yes |
-| Add/edit/archive products | No by default | Proposed yes | Yes |
-| Void completed sales | No by default | Proposed yes | Yes |
-| Edit shop settings | No | Proposed yes | Yes |
+| Add/edit/archive products | No by default | Yes | Yes |
+| Void completed sales | No by default | Yes, with a mandatory reason and audit trail | Yes |
+| Change critical shop settings | No | No | Yes |
 | View owner dashboard | No | Proposed yes | Yes |
 | Export business-wide backup | No by default | No by default | Proposed yes |
-| Restore backup | No | No by default | Proposed yes |
+| Restore backup | No | No | Yes |
 | Manage membership/roles | No | No by default | Proposed yes |
 
 Every proposed permission must be confirmed against the business's operating model before implementation. Database policies and RPCs must enforce the accepted matrix.
@@ -356,7 +356,7 @@ No gate is marked passed by this specification. No test has been run.
 ## 8. Decisions required before implementation
 
 1. **RESOLVED — Reusable multi-business product.** The user approved option B: multiple independent shops must be able to register and use the platform, with each business's products, sales, expenses, staff, reports and backups isolated from other businesses. Business-level data isolation and server-enforced authorization are foundational requirements. This is a product-direction decision only; it does not authorize implementation or any database/production activity.
-2. Should managers be allowed to restore backups, void sales, edit products and change shop settings, or should some actions remain owner-only?
+2. **RESOLVED — Manager permissions for products, voids, restore and critical settings.** Managers may add, edit and archive products and void completed sales with a mandatory reason and audit trail. Backup restoration and changes to critical shop settings are owner-only. Staff cannot perform these manager/owner actions. Server-side authorization must enforce these rules; hiding controls is not sufficient. This approval is a product-policy decision only and does not authorize implementation or database/production activity.
 3. Should staff see only their own sales/expenses, or all shop records?
 4. Is a complete stock movement ledger required for the first release?
 5. Which payment behaviors are required at launch: cash tender/change, POS recording, bank transfer recording, split payments or verified settlement?
