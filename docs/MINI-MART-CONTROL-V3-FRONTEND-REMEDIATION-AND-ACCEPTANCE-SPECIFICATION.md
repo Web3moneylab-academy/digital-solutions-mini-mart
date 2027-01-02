@@ -218,13 +218,13 @@ The frontend calls `void_sale` with a reason and then reports that stock was res
 - Reconciliation of sale status, stock movements and audit history.
 
 ### V3-10 — Inventory movement ledger
-**Priority:** High
-**Classification:** Design decision required
+**Priority:** Blocker for first release
+**Classification:** User-approved requirement
 
-The current UI allows stock quantity to be edited through `save_product`, but no movement ledger is visible in the supplied frontend.
+The current UI allows stock quantity to be edited through `save_product`, but no movement ledger is visible in the supplied frontend. The user approved a complete stock movement ledger for the first release.
 
 **Required outcome**
-- Decide whether every stock change must have a movement record.
+- Every stock change must create a movement record; no direct quantity edit may bypass the ledger.
 - Record opening stock, purchases/restocks, checkout deductions, void reversals, corrections, damaged/expired goods and authorized adjustments.
 - Store actor, timestamp, business, product, quantity delta, reason and source transaction.
 - Derive or reconcile current stock against the movement ledger.
@@ -358,7 +358,8 @@ No gate is marked passed by this specification. No test has been run.
 1. **RESOLVED — Reusable multi-business product.** The user approved option B: multiple independent shops must be able to register and use the platform, with each business's products, sales, expenses, staff, reports and backups isolated from other businesses. Business-level data isolation and server-enforced authorization are foundational requirements. This is a product-direction decision only; it does not authorize implementation or any database/production activity.
 2. **RESOLVED — Manager permissions for products, voids, restore and critical settings.** Managers may add, edit and archive products and void completed sales with a mandatory reason and audit trail. Backup restoration and changes to critical shop settings are owner-only. Staff cannot perform these manager/owner actions. Server-side authorization must enforce these rules; hiding controls is not sufficient. This approval is a product-policy decision only and does not authorize implementation or database/production activity.
 3. **RESOLVED — Staff data visibility.** Staff may view only their own sales and expenses. Managers and owners may view shop-wide sales and expenses, including staff records. Enforce this restriction at the database/API boundary for list, detail, export, reporting and direct record access; client-side filtering alone is insufficient. This is a product-policy decision only and does not authorize implementation or database/production activity.
-4. Is a complete stock movement ledger required for the first release?
+4. **RESOLVED — Complete stock movement ledger for first release.** Every stock change must be recorded, including opening stock, purchases/restocks, sale deductions, void reversals, damaged/expired goods and manual corrections/adjustments. Each movement must retain business, product, actor, timestamp, quantity delta, reason/type and source transaction where applicable. Current stock must be reconcilable against the ledger. No direct stock quantity edit may bypass ledger recording. This is a product requirement decision only and does not authorize implementation or database/production activity.
+4. **RESOLVED — Complete stock movement ledger required for first release.**
 5. Which payment behaviors are required at launch: cash tender/change, POS recording, bank transfer recording, split payments or verified settlement?
 6. Should backup export include archived products, stock movements and audit history, and should it be owner-only?
 
